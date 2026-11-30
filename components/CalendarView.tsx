@@ -154,7 +154,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               key={`prev-${i}`}
               className="min-h-16 border-r border-b border-[#eee9dc] bg-[#f8f7f1] p-1.5 opacity-60 last:border-r-0"
             >
-              <span className="tabular-nums text-[16px] font-bold text-text-light">{prevDay}</span>
+              <span className="journal-date-number inline-block tabular-nums text-[16px] font-bold text-text-light">{prevDay}</span>
             </div>
           ))}
 
@@ -194,11 +194,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         : 'text-text-main'
                     }`}
                   >
-                    {item.day}
+                    <span className="journal-date-number">{item.day}</span>
                   </button>
                   {hasJournal && (
                     <Image src="/decorations/journal-leaf-bookmark.png" alt="" title="日記あり"
-                      width={18} height={18} className="mr-1 h-[14px] w-[14px] sm:h-[18px] sm:w-[18px]" />
+                      width={18} height={18} className="journal-date-bookmark mr-1 h-[14px] w-[14px] sm:h-[18px] sm:w-[18px]" />
                   )}
                 </div>
 
@@ -219,8 +219,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       title={ev.title || '予定'}
                       className="flex h-[30px] w-full min-w-0 flex-shrink-0 items-center gap-0 overflow-visible px-0.5 text-left"
                     >
-                      {ev.icon_key && <span className="flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center">
-                        <HandDrawnSvg iconKey={ev.icon_key} className="h-[30px] w-[30px]" />
+                      {ev.icon_key && <span className="journal-event-icon flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center">
+                        <HandDrawnSvg iconKey={ev.icon_key} className="h-full w-full" />
                       </span>}
                       <span className={`flex h-[26px] min-w-0 items-center truncate rounded px-1 font-zen text-[8px] font-bold leading-tight md:text-[10px] ${
                         ev.importance === 'important'
@@ -252,7 +252,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 (firstDay + lastDate + i + 1) % 7 !== 0 ? 'border-r border-[#eee9dc]' : ''
               }`}
             >
-              <span className="tabular-nums text-[16px] font-bold text-text-light">{nextDay}</span>
+              <span className="journal-date-number inline-block tabular-nums text-[16px] font-bold text-text-light">{nextDay}</span>
             </div>
           ))}
         </div>

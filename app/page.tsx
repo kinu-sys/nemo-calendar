@@ -537,10 +537,10 @@ export default function CalendarAppPage() {
         userEmail={user?.email}
       />
 
-      {/* メインコンテンツ（2カラム） */}
-      <div className="journal-content grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px] xl:gap-5">
+      {/* カレンダー・日記と選択日の予定 */}
+      <div className="journal-content grid grid-cols-1 items-start gap-4 lg:landscape:grid-cols-[minmax(0,1fr)_300px] xl:gap-5">
         {/* 左: カレンダー */}
-        <div className="min-w-0">
+        <div className="journal-main min-w-0">
         <CalendarView
           currentDate={currentDate}
           selectedDateStr={selectedDateStr}
@@ -558,8 +558,12 @@ export default function CalendarAppPage() {
           onChangeMonth={(year, month) => setCurrentDate(new Date(year, month, 1))}
           onToday={handleToday}
         />
-        {userId && <DailyJournal key={userId} userId={userId} date={selectedDateStr}
-          onSaved={() => setJournalRevision((value) => value + 1)} />}
+        {userId && (
+          <div className="journal-diary min-w-0">
+            <DailyJournal key={userId} userId={userId} date={selectedDateStr}
+              onSaved={() => setJournalRevision((value) => value + 1)} />
+          </div>
+        )}
         </div>
 
         {/* 右: サイドパネル */}

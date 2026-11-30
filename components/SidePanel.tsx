@@ -110,7 +110,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
       </div>
 
       {/* よく使うアイコン */}
-      <div className="bg-white rounded-3xl border border-card-border shadow-soft p-3">
+      <div className="journal-registered-icons bg-white rounded-3xl border border-card-border shadow-soft p-3">
         <div className="flex justify-between items-center mb-2">
           <div className="flex items-center gap-1 text-xs font-bold text-text-muted">
             <Sparkles className="w-3.5 h-3.5 text-pink-accent" />
@@ -139,7 +139,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
         </div>
       </div>
 
-      <div className="rounded-3xl border border-card-border bg-white p-3 shadow-soft">
+      <div className="journal-countdown rounded-3xl border border-card-border bg-white p-3 shadow-soft">
         <div className="mb-2 flex items-center gap-1 text-xs font-bold text-text-muted">
           <CalendarDays className="h-3.5 w-3.5 text-pink-accent" />
           <span>カウントダウン</span>
