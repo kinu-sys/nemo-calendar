@@ -163,7 +163,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             const isRightEdge = (prevDays.length + idx + 1) % 7 === 0;
             const hasJournal = journalDates?.has(item.dateKey);
             const visibleEvents = item.dayEvents.slice(0, 3);
-            const firstEventIcon = visibleEvents.find((event) => event.icon_key)?.icon_key;
 
             return (
               <div
@@ -198,11 +197,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   >
                     <span className="journal-date-number">{item.day}</span>
                   </button>
-                  {firstEventIcon && (
-                    <span className="hidden h-4 w-4 min-w-0 items-center portrait:flex" aria-hidden="true">
-                      <HandDrawnSvg iconKey={firstEventIcon} className="h-full w-full" />
+                  {visibleEvents.map((event) => event.icon_key && (
+                    <span key={event.id} className="journal-date-icon hidden h-4 w-4 min-w-0 items-center justify-center portrait:flex" aria-hidden="true">
+                      <HandDrawnSvg iconKey={event.icon_key} className="h-full w-full" />
                     </span>
-                  )}
+                  ))}
                   {hasJournal && (
                     <Image src="/decorations/journal-leaf-bookmark.png" alt="" title="日記あり"
                       width={18} height={18} className="journal-date-bookmark mr-1 h-[14px] w-[14px] sm:h-[18px] sm:w-[18px]" />
