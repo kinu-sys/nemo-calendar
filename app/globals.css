@@ -335,7 +335,8 @@ body {
   .nemo-journal { --journal-footer-overlap: 22px; }
 }
 @media (max-width: 639px) and (orientation: portrait) {
-  .nemo-journal::before { display: none; }
+  .nemo-journal::before,
+  .journal-footer-rule { display: none; }
   .journal-calendar-frame {
     /* Cancel both the journal inset and the layout body's px-2 inset. */
     margin-inline: calc(-1 * (var(--journal-side-padding) + 0.5rem));
