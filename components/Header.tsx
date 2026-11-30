@@ -99,7 +99,8 @@ export const Header: React.FC<HeaderProps> = ({
 
         <button
           onClick={handleLogout}
-          className="bg-white hover:bg-red-50 border border-card-border hover:border-red-200 text-text-muted hover:text-red-500 px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-subtle flex items-center gap-1"
+          className="journal-logout bg-white hover:bg-red-50 border border-card-border hover:border-red-200 text-text-muted hover:text-red-500 px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-subtle flex items-center gap-1"
+          aria-label="ログアウト"
           title={`ログイン中: ${userEmail || ''}`}
         >
           <LogOut className="w-3.5 h-3.5" />

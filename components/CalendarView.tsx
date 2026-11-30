@@ -82,31 +82,35 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             aria-label="前月"
             title="前月"
           >
-            <Image src="/controls/month-chevron-aged-paper-bold.png" alt="" width={1254} height={1254} sizes="(orientation: portrait) and (max-width: 639px) 24.48px, (orientation: portrait) 22.44px, (max-width: 639px) 36.72px, 33.66px" className="pointer-events-none h-[76.5%] w-[76.5%] select-none object-contain" />
+            <Image src="/controls/month-chevron-aged-paper-bold.png" alt="" width={1254} height={1254} sizes="(orientation: portrait) and (max-width: 639px) 19.58px, (orientation: portrait) 17.95px, (max-width: 639px) 29.38px, 26.93px" className="pointer-events-none h-[61.2%] w-[61.2%] select-none object-contain" />
           </button>
-          <div className="flex items-baseline px-1 text-text-main">
-            <label className="sr-only" htmlFor="calendar-year">年を選択</label>
-            <select
-              id="calendar-year"
-              value={year}
-              onChange={(e) => onChangeMonth(Number(e.target.value), month)}
-              className="w-[4.4ch] cursor-pointer appearance-none bg-transparent font-noto text-[28.8px] font-bold leading-none tracking-normal outline-none"
-            >
-              {years.map((optionYear) => <option key={optionYear} value={optionYear} className="font-noto text-[12px]">{optionYear}</option>)}
-            </select>
-            <span className="text-[23.4px] font-bold">年</span>
-            <label className="sr-only" htmlFor="calendar-month">月を選択</label>
-            <select
-              id="calendar-month"
-              value={month}
-              onChange={(e) => onChangeMonth(year, Number(e.target.value))}
-              className="ml-1 w-[2.3ch] cursor-pointer appearance-none bg-transparent text-right font-noto text-[28.8px] font-bold leading-none tracking-normal outline-none"
-            >
-              {Array.from({ length: 12 }, (_, optionMonth) => (
-                <option key={optionMonth} value={optionMonth} className="font-noto text-[12px]">{optionMonth + 1}</option>
-              ))}
-            </select>
-            <span className="ml-1 text-[23.4px] font-bold">月</span>
+          <div className="journal-month-label flex items-center">
+            <Image src="/decorations/month-gold-filigree-bold.png" alt="" width={1953} height={805} sizes="(orientation: portrait) 39px, 54px" className="pointer-events-none h-auto w-[54px] shrink-0 select-none portrait:w-[39px]" />
+            <div className="flex items-baseline px-1 text-text-main">
+              <label className="sr-only" htmlFor="calendar-year">年を選択</label>
+              <select
+                id="calendar-year"
+                value={year}
+                onChange={(e) => onChangeMonth(Number(e.target.value), month)}
+                className="w-[4.4ch] cursor-pointer appearance-none bg-transparent font-noto text-[28.8px] font-bold leading-none tracking-normal outline-none"
+              >
+                {years.map((optionYear) => <option key={optionYear} value={optionYear} className="font-noto text-[12px]">{optionYear}</option>)}
+              </select>
+              <span className="text-[23.4px] font-bold">年</span>
+              <label className="sr-only" htmlFor="calendar-month">月を選択</label>
+              <select
+                id="calendar-month"
+                value={month}
+                onChange={(e) => onChangeMonth(year, Number(e.target.value))}
+                className="ml-1 w-[2.3ch] cursor-pointer appearance-none bg-transparent text-right font-noto text-[28.8px] font-bold leading-none tracking-normal outline-none"
+              >
+                {Array.from({ length: 12 }, (_, optionMonth) => (
+                  <option key={optionMonth} value={optionMonth} className="font-noto text-[12px]">{optionMonth + 1}</option>
+                ))}
+              </select>
+              <span className="ml-1 text-[23.4px] font-bold">月</span>
+            </div>
+            <Image src="/decorations/month-gold-filigree-bold.png" alt="" width={1953} height={805} sizes="(orientation: portrait) 39px, 54px" className="pointer-events-none h-auto w-[54px] shrink-0 -scale-x-100 select-none portrait:w-[39px]" />
           </div>
           <button
             type="button"
@@ -115,18 +119,18 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             aria-label="次月"
             title="次月"
           >
-            <Image src="/controls/month-chevron-aged-paper-bold.png" alt="" width={1254} height={1254} sizes="(orientation: portrait) and (max-width: 639px) 24.48px, (orientation: portrait) 22.44px, (max-width: 639px) 36.72px, 33.66px" className="journal-month-icon-next pointer-events-none h-[76.5%] w-[76.5%] select-none object-contain" />
+            <Image src="/controls/month-chevron-aged-paper-bold.png" alt="" width={1254} height={1254} sizes="(orientation: portrait) and (max-width: 639px) 19.58px, (orientation: portrait) 17.95px, (max-width: 639px) 29.38px, 26.93px" className="journal-month-icon-next pointer-events-none h-[61.2%] w-[61.2%] select-none object-contain" />
           </button>
         </div>
-        <div className="shrink-0">
+        <div className="journal-today shrink-0">
           <button
             type="button"
             onClick={onToday}
-            className="flex h-12 w-[88px] items-center justify-center rounded-lg transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-accent focus-visible:ring-offset-2"
+            className="flex h-12 w-[88px] items-center justify-center rounded-lg transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-accent focus-visible:ring-offset-2 portrait:justify-end"
             aria-label="今日に戻る"
             title="今日に戻る"
           >
-            <Image src="/controls/today-en-floral-paper.png" alt="" width={1774} height={887} sizes="88px" className="pointer-events-none h-11 w-[88px] select-none object-contain" />
+            <Image src="/controls/today-en-floral-paper.png" alt="" width={1774} height={887} sizes="(orientation: portrait) 70px, 88px" className="pointer-events-none h-auto w-[88px] select-none object-contain portrait:w-4/5" />
           </button>
         </div>
       </div>

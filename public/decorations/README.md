@@ -12,13 +12,14 @@
 - `books-and-herbs.png`: 猫に隠れていない本・薬草瓶・花
 - `books-and-herbs-final.png`: 現在の本・瓶の表示用。①の乳鉢と本、②の瓶と花びら入りのピンクの液体、③の下部の花（小さな赤い花を含む）を組み合わせた1774×887pxの透過PNG
 - `botanical-corner.png` / `botanical-corner-right.png`: 下部左右の植物
-- `botanical-corner-open.png` / `botanical-corner-right-open.png`: 現在の下部表示用。根元の下の直線だけを透過した派生画像（元画像は保持）
+- `botanical-corner-open.png`: 左下の表示用。根元の下の直線を透過した派生画像
+- `botanical-corner-open-mirrored.png`: 右下の表示用。左下の画像を左右反転したPNG
 - `open-book.png`: 下部中央の本と小花
+- `month-gold-filigree.png`: 年月の両脇に添える金細工と葉。現行の表示には線を太くした month-gold-filigree-bold.png を使用し、右側は左右反転
 - `card-corner.png`: 細い金色の角飾り
 - `calendar-arcade-frame.png`: カレンダー本体の枠。採用案①の回廊アーチと一枚の葉を四隅に展開した生成画像。220pxで9分割し、32px幅で角を保って表示。
 - `card-vine-frame-v3.png`: 現在のカード用透過枠。v2を画像生成で編集し、対角の葉を大きめの自然な緑色へ変更。170pxで9分割、18px幅で表示。
 - `card-vine-frame-v2.png`: カード用の透過枠。左上の細い葉と右下の丸い葉を対角に配置した生成素材。RGBをカレンダー枠と同じ#c39a5bに統一し、150pxで9分割、18px幅で表示。旧版card-vine-frame.pngも保持。
-- `month-flourish.png`: 年月上の金色の罫線
 - `handdrawn-rule.png`: 元画像の中央の本の左下にある線を320×9pxで採取した透過PNG。筆跡の揺れ・かすれを保持
 - `handdrawn-double-rule.png`: 下部の上側に使う薄い二重線。元画像x275/y1032から310×12pxで採取し、2本の色・間隔・筆跡を保持
 - `handdrawn-frame.png`: 角丸にする前の、採取した線を回転・配置した338×338pxの枠

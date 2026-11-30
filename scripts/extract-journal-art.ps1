@@ -143,7 +143,6 @@ try {
   Export-Crop 'botanical-corner-right.png' 1170 881 264 174 $null
   Export-Crop 'open-book.png' 601 1009 240 48 $null
   Export-Crop 'card-corner.png' 33 265 52 43 $null
-  Export-Crop 'month-flourish.png' 616 132 219 28 $null
 } finally {
   $source.Dispose()
 }

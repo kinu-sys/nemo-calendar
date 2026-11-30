@@ -110,7 +110,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
       </div>
 
       {/* よく使うアイコン */}
-      <div className="journal-registered-icons bg-white rounded-3xl border border-card-border shadow-soft p-3">
+      <div className="journal-registered-icons bg-white rounded-3xl border border-card-border shadow-soft">
         <div className="flex justify-between items-center mb-2">
           <div className="flex items-center gap-1 text-xs font-bold text-text-muted">
             <Sparkles className="w-3.5 h-3.5 text-pink-accent" />
@@ -124,14 +124,14 @@ export const SidePanel: React.FC<SidePanelProps> = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-5 auto-rows-[52px] gap-1.5 h-[112px] overflow-y-auto overscroll-contain pr-1 portrait:grid-cols-7">
+        <div className="grid grid-cols-6 max-h-[112px] overflow-y-auto overscroll-contain portrait:grid-cols-8">
           {quickIcons.map((item) => (
             <button
               key={item.key}
               onClick={() => onOpenAddModal(item.key)}
-              className="aspect-square bg-bg-soft hover:bg-pink-soft border border-card-border hover:border-pink-border rounded-2xl p-1 flex items-center justify-center transition-all hover:-translate-y-0.5 hover:shadow-subtle group"
+              className="min-w-0 aspect-square max-h-[52px] bg-bg-soft hover:bg-pink-soft border border-card-border hover:border-pink-border rounded-2xl p-px flex items-center justify-center transition-all hover:-translate-y-0.5 hover:shadow-subtle group"
             >
-              <div className="w-full max-w-[76px] aspect-square flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="h-full max-w-full aspect-square flex items-center justify-center group-hover:scale-105 transition-transform">
                 <HandDrawnSvg iconKey={item.key} className="w-full h-full" />
               </div>
             </button>

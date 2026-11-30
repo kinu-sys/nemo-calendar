@@ -588,7 +588,7 @@ export default function CalendarAppPage() {
         <span className="journal-footer-rule journal-footer-rule-left" />
         <img src="/decorations/open-book.png" alt="" className="journal-decoration journal-footer-book" />
         <span className="journal-footer-rule journal-footer-rule-right" />
-        <img src="/decorations/botanical-corner-right-open.png" alt="" className="journal-decoration journal-footer-flower journal-footer-flower-right" />
+        <img src="/decorations/botanical-corner-open-mirrored.png" alt="" className="journal-decoration journal-footer-flower journal-footer-flower-right" />
       </div>
 
       <EventEditModal
