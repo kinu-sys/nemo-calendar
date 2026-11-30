@@ -55,6 +55,7 @@ body {
   --journal-bottom-padding: 12px;
   --journal-footer-padding: 8px;
   --journal-footer-overlap: 44px;
+  --journal-right-flower-scale: 1;
   --journal-side-padding: 24px;
   /* Match the reference crop: its corner artwork starts 13px from the edge. */
   --journal-corner-inset: 13px;
@@ -101,7 +102,7 @@ body {
       transparent var(--frame-root-start) calc(var(--frame-root-start) + var(--frame-left-width) * 0.42),
       #000 calc(var(--frame-root-start) + var(--frame-left-width) * 0.42) calc(var(--frame-book-middle) - var(--frame-book-width) * 0.24),
       transparent calc(var(--frame-book-middle) - var(--frame-book-width) * 0.24) calc(var(--frame-book-middle) + var(--frame-book-width) * 0.24),
-      #000 calc(var(--frame-book-middle) + var(--frame-book-width) * 0.24) calc(100% - var(--frame-root-start) - var(--frame-right-width) * 0.4),
+      #000 calc(var(--frame-book-middle) + var(--frame-book-width) * 0.24) calc(100% - var(--frame-root-start) - var(--frame-right-width) * var(--journal-right-flower-scale) * 0.4),
       transparent calc(100% - var(--frame-root-start) - var(--frame-right-width) * 0.4) calc(100% - var(--frame-root-start)),
       #000 calc(100% - var(--frame-root-start)) 100%);
   mask-size: 100% 100%, 100% 9px;
@@ -255,8 +256,8 @@ body {
   align-items: end;
   container-type: inline-size;
   min-height: 0;
-  /* Keep the artwork close to the calendar even when the viewport is taller. */
-  margin-top: 0;
+  /* Raise the footer in normal flow so the frame's bottom follows it. */
+  margin-top: calc(0px - clamp(18px, 3vw, 44px));
   position: relative;
   z-index: 2;
   pointer-events: none;
@@ -272,10 +273,12 @@ body {
 .journal-footer-flower-left {
   transform: translate(
     calc(var(--journal-corner-inset) - var(--journal-side-padding)),
-    calc(2.517986% - clamp(18px, 3vw, 44px))
+    2.517986%
   );
 }
 .journal-footer-flower-right {
+  justify-self: end;
+  width: calc(100% * var(--journal-right-flower-scale));
   transform: translate(calc(var(--journal-side-padding) - var(--journal-corner-inset)), 2.011494%);
 }
 .journal-footer-book { width: 100%; height: auto; transform: translateY(11.458333%); }
@@ -287,7 +290,7 @@ body {
   /* Lower line centers minus the vine-tip center, scaled with each PNG. */
   --rule-rise: calc(min(17.6cqw, 206.4px) * 0.052325581);
 }
-.journal-footer-rule-right { --rule-rise: calc(min(17.6cqw, 211.2px) * 0.051136364); }
+.journal-footer-rule-right { --rule-rise: calc(min(17.6cqw, 211.2px) * var(--journal-right-flower-scale) * 0.051136364); }
 /* The original upper rule has two pale strokes, three source pixels apart.
    Its lower stroke meets the vine tip; the outer frame remains separate. */
 .journal-footer-rule::before {
@@ -317,6 +320,8 @@ body {
   .journal-sidebar { padding-top: 0; }
 }
 @media (orientation: portrait) {
+  /* Match the visible height of the two corner illustrations. */
+  .nemo-journal { --journal-right-flower-scale: 0.84; }
   .journal-date-number {
     font-family: 'Noto Sans JP', sans-serif;
     font-size: 16px;
@@ -358,6 +363,9 @@ body {
   .nemo-journal { --journal-footer-overlap: 22px; }
 }
 @media (orientation: portrait) {
+  .nemo-journal { --journal-title-offset: -10px; }
+  .journal-header { --curtain-width: clamp(132px, 40vw, 300px); }
+  .journal-curtain { display: block; pointer-events: none; }
   .journal-brand {
     position: absolute;
     inset-inline: 0;
@@ -367,27 +375,39 @@ body {
     min-height: 0;
     margin: 0;
     padding: 0;
-    transform: translateY(-50%);
+    transform: translate(var(--journal-title-offset), -50%);
   }
   .journal-books { display: none; }
   .journal-actions { z-index: 3; }
   .journal-actions button > svg { width: 10px; height: 10px; }
+  .journal-month-nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .journal-month-controls {
+    grid-column: 2;
+    transform: translateX(var(--journal-title-offset));
+  }
+  .journal-month-nav > :last-child { grid-column: 3; justify-self: end; }
   .journal-month-button > img { width: 51%; height: 51%; }
   .journal-month-controls select { font-size: 22px; }
   .journal-month-controls span { font-size: 17px; }
 }
 @media (max-width: 639px) and (orientation: portrait) {
-  .journal-header { --curtain-width: clamp(96px, 29vw, 152px); }
   .journal-logo { width: min(100%, 200px); }
   .journal-curtain {
-    display: block;
     top: -14px;
     right: -10px;
-    pointer-events: none;
   }
   .journal-actions { top: 58px; }
-  .nemo-journal::before,
-  .journal-footer-rule { display: none; }
+  .journal-footer {
+    /* Offset the body's px-2 padding and enlarge the artwork columns by 15%. */
+    --journal-corner-inset: -0.5rem;
+    grid-template-columns: 20.24% minmax(0, 1fr) 35.88% minmax(0, 1fr) 20.24%;
+  }
+  .nemo-journal::before { display: none; }
+  /* Hide the rules while keeping their grid columns between the illustrations. */
+  .journal-footer-rule { visibility: hidden; }
   .journal-calendar-frame {
     /* Cancel both the journal inset and the layout body's px-2 inset. */
     margin-inline: calc(-1 * (var(--journal-side-padding) + 0.5rem));
@@ -399,4 +419,7 @@ body {
 @media (max-width: 399px) {
   .journal-month-nav { flex-wrap: wrap; justify-content: flex-end; }
   .journal-month-controls { flex-basis: 100%; }
+}
+@media (max-width: 479px) and (orientation: portrait) {
+  .journal-month-nav > :last-child { grid-row: 2; }
 }
