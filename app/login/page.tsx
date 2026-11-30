@@ -265,6 +265,10 @@ export default function LoginPage() {
           Googleでログイン / 登録
         </button>
 
+        <a href="/privacy" className="mt-4 block text-center text-xs font-medium text-[#5c4d49] underline">
+          プライバシーポリシー
+        </a>
+
         <div className="mt-8 text-center">
           <Image
             src="/title-cat.png?v=2"
