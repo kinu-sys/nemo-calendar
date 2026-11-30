@@ -334,6 +334,16 @@ body {
   .journal-month-controls::before { top: -15px; width: 135px; height: 15px; }
   .nemo-journal { --journal-footer-overlap: 22px; }
 }
+@media (max-width: 639px) and (orientation: portrait) {
+  .nemo-journal::before { display: none; }
+  .journal-calendar-frame {
+    /* Cancel both the journal inset and the layout body's px-2 inset. */
+    margin-inline: calc(-1 * (var(--journal-side-padding) + 0.5rem));
+    overflow: hidden;
+    border-radius: 0;
+  }
+  .journal-calendar-grid { border-radius: 0; }
+}
 @media (max-width: 399px) {
   .journal-month-nav { flex-wrap: wrap; justify-content: flex-end; }
   .journal-month-controls { flex-basis: 100%; }
