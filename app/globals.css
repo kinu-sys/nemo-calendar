@@ -119,6 +119,7 @@ body {
   --banner-width: 132px;
   --banner-art-width: calc(var(--banner-width) * 250 / 151);
   --banner-left: -18px;
+  --banner-top: -20px;
   --curtain-width: min(44%, 600px);
   /* Artwork anchors: banner fabric ends at x=110/250; curtain tassel at x=117/628. */
   --brand-left: calc(var(--banner-left) + var(--banner-art-width) * 110 / 250);
@@ -129,7 +130,7 @@ body {
 .journal-brand { position: relative; display: flex; align-items: center; justify-content: center; gap: 24px; min-height: 108px; margin-left: var(--brand-left); margin-right: var(--brand-right); }
 .journal-logo { width: 310px; height: auto; min-width: 0; max-width: 100%; }
 /* The crop grew from 151px to 250px; preserve the original flag's scale. */
-.journal-banner { position: absolute; z-index: 2; left: var(--banner-left); top: -20px; width: var(--banner-art-width); height: auto; }
+.journal-banner { position: absolute; z-index: 2; left: var(--banner-left); top: var(--banner-top); width: var(--banner-art-width); height: auto; }
 .journal-books { width: 190px; height: auto; min-width: 0; flex-shrink: 1; }
 .journal-curtain { position: absolute; z-index: 1; top: -20px; right: -24px; width: var(--curtain-width); height: auto; }
 .journal-actions { position: absolute; top: 0; right: 0; z-index: 1; }
@@ -318,7 +319,7 @@ body {
 @media (orientation: portrait) {
   .journal-date-number {
     font-family: 'Noto Sans JP', sans-serif;
-    font-size: 14px;
+    font-size: 16px;
     transform: scaleX(0.8);
   }
   .journal-calendar-grid > .grid:last-child > div { padding: 0; }
@@ -342,10 +343,9 @@ body {
 }
 @media (max-width: 639px) {
   .nemo-journal { --journal-bottom-padding: 8px; --journal-side-padding: 10px; --journal-month-nav-height: 48px; padding: 14px var(--journal-side-padding) var(--journal-bottom-padding); }
-  .journal-header { --banner-width: 74px; --banner-left: -6px; min-height: 100px; }
+  .journal-header { --banner-width: 74px; --banner-left: -6px; --banner-top: -14px; min-height: 100px; }
   .journal-brand { min-height: 88px; gap: 12px; padding-top: 20px; }
   .journal-logo { width: min(100%, 280px); }
-  .journal-banner { top: -14px; }
   .journal-books { width: 106px; }
   .journal-curtain { display: none; }
   .journal-actions { top: 0; right: 0; }
@@ -357,13 +357,28 @@ body {
   .journal-month-controls::before { top: -15px; width: 135px; height: 15px; }
   .nemo-journal { --journal-footer-overlap: 22px; }
 }
-@media (max-width: 639px) and (orientation: portrait) {
-  .journal-header {
-    --curtain-width: clamp(96px, 29vw, 152px);
-    --brand-right: max(112px, var(--curtain-width));
+@media (orientation: portrait) {
+  .journal-brand {
+    position: absolute;
+    inset-inline: 0;
+    /* The banner source is 250 × 225px. Align to the midpoint of its height. */
+    top: calc(var(--banner-top) + var(--banner-art-width) * 225 / 500);
+    z-index: 2;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    transform: translateY(-50%);
   }
-  .journal-logo { width: min(100%, 200px); }
   .journal-books { display: none; }
+  .journal-actions { z-index: 3; }
+  .journal-actions button > svg { width: 10px; height: 10px; }
+  .journal-month-button > img { width: 51%; height: 51%; }
+  .journal-month-controls select { font-size: 22px; }
+  .journal-month-controls span { font-size: 17px; }
+}
+@media (max-width: 639px) and (orientation: portrait) {
+  .journal-header { --curtain-width: clamp(96px, 29vw, 152px); }
+  .journal-logo { width: min(100%, 200px); }
   .journal-curtain {
     display: block;
     top: -14px;

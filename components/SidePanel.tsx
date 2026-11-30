@@ -124,7 +124,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-5 auto-rows-[52px] gap-1.5 h-[112px] overflow-y-auto overscroll-contain pr-1">
+        <div className="grid grid-cols-5 auto-rows-[52px] gap-1.5 h-[112px] overflow-y-auto overscroll-contain pr-1 portrait:grid-cols-7">
           {quickIcons.map((item) => (
             <button
               key={item.key}

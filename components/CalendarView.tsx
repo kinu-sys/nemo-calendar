@@ -82,7 +82,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             aria-label="前月"
             title="前月"
           >
-            <Image src="/controls/month-chevron-aged-paper-bold.png" alt="" width={1254} height={1254} sizes="(max-width: 639px) 36.72px, 33.66px" className="pointer-events-none h-[76.5%] w-[76.5%] select-none object-contain" />
+            <Image src="/controls/month-chevron-aged-paper-bold.png" alt="" width={1254} height={1254} sizes="(orientation: portrait) and (max-width: 639px) 24.48px, (orientation: portrait) 22.44px, (max-width: 639px) 36.72px, 33.66px" className="pointer-events-none h-[76.5%] w-[76.5%] select-none object-contain" />
           </button>
           <div className="flex items-baseline px-1 text-text-main">
             <label className="sr-only" htmlFor="calendar-year">年を選択</label>
@@ -115,7 +115,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             aria-label="次月"
             title="次月"
           >
-            <Image src="/controls/month-chevron-aged-paper-bold.png" alt="" width={1254} height={1254} sizes="(max-width: 639px) 36.72px, 33.66px" className="journal-month-icon-next pointer-events-none h-[76.5%] w-[76.5%] select-none object-contain" />
+            <Image src="/controls/month-chevron-aged-paper-bold.png" alt="" width={1254} height={1254} sizes="(orientation: portrait) and (max-width: 639px) 24.48px, (orientation: portrait) 22.44px, (max-width: 639px) 36.72px, 33.66px" className="journal-month-icon-next pointer-events-none h-[76.5%] w-[76.5%] select-none object-contain" />
           </button>
         </div>
         <div className="shrink-0">
@@ -228,7 +228,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       {ev.icon_key && <span className="flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center portrait:hidden">
                         <HandDrawnSvg iconKey={ev.icon_key} className="h-full w-full" />
                       </span>}
-                      <span className={`flex h-[26px] min-w-0 items-center truncate rounded px-1 font-zen text-[8px] font-bold leading-tight portrait:h-auto portrait:px-0 md:text-[10px] ${
+                      <span className={`flex h-[26px] min-w-0 items-center truncate rounded px-1 font-zen text-[8px] font-bold leading-tight portrait:h-auto portrait:px-0 portrait:text-[10px] md:text-[10px] md:portrait:text-[12px] ${
                         ev.importance === 'important'
                           ? 'bg-[#536b58] text-white hover:bg-[#455b49]'
                           : ev.importance === 'slight'
@@ -241,7 +241,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   ))}
 
                   {item.dayEvents.length > 3 && (
-                    <div className="truncate px-1 font-zen text-[9px] font-bold leading-tight text-pink-accent portrait:px-0 md:text-[10px]">
+                    <div className="truncate px-1 font-zen text-[9px] font-bold leading-tight text-pink-accent portrait:px-0 portrait:text-[11px] md:text-[10px] md:portrait:text-[12px]">
                       +他{item.dayEvents.length - 3}件
                     </div>
                   )}
