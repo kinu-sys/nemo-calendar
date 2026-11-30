@@ -321,8 +321,10 @@ body {
     font-size: 14px;
     transform: scaleX(0.8);
   }
-  .journal-event-icon { width: 22px; height: 22px; }
-  .journal-date-bookmark { width: 12px; height: 12px; }
+  .journal-calendar-grid > .grid:last-child > div { padding: 0; }
+  .journal-date-header { justify-content: flex-start; }
+  .journal-date-button { width: 18px; height: 18px; min-width: 18px; min-height: 18px; }
+  .journal-date-bookmark { width: 10px; height: 10px; margin-inline: auto 0; }
   .journal-main,
   .journal-sidebar { display: contents; }
   .journal-content { grid-template-columns: minmax(0, 1fr); }

@@ -162,6 +162,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           {currentMonthDays.map((item, idx) => {
             const isRightEdge = (prevDays.length + idx + 1) % 7 === 0;
             const hasJournal = journalDates?.has(item.dateKey);
+            const visibleEvents = item.dayEvents.slice(0, 3);
+            const firstEventIcon = visibleEvents.find((event) => event.icon_key)?.icon_key;
 
             return (
               <div
@@ -178,13 +180,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     : 'hover:bg-[#f7f8f2]'
                 }`}
               >
-                <div className="mb-0 flex flex-shrink-0 items-center justify-between">
+                <div className="journal-date-header flex flex-shrink-0 items-center justify-between">
                   <button
                     type="button"
                     aria-label={`${item.dateKey} の日記と予定を表示${hasJournal ? '（日記あり）' : ''}`}
                     aria-pressed={item.isSelected}
                     aria-controls="daily-journal"
-                    className={`min-h-7 min-w-7 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#657c66] tabular-nums text-[16px] font-bold inline-flex items-center justify-center ${
+                    className={`journal-date-button min-h-7 min-w-7 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#657c66] tabular-nums text-[16px] font-bold inline-flex items-center justify-center ${
                       item.isToday
                         ? 'h-7 w-7 rounded-full border border-[#c3b779] bg-[#657c66] text-white shadow-[0_2px_6px_rgba(83,107,88,0.24)]'
                         : item.holidayName || item.dayOfWeek === 0
@@ -196,6 +198,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   >
                     <span className="journal-date-number">{item.day}</span>
                   </button>
+                  {firstEventIcon && (
+                    <span className="hidden h-4 w-4 min-w-0 items-center portrait:flex" aria-hidden="true">
+                      <HandDrawnSvg iconKey={firstEventIcon} className="h-full w-full" />
+                    </span>
+                  )}
                   {hasJournal && (
                     <Image src="/decorations/journal-leaf-bookmark.png" alt="" title="日記あり"
                       width={18} height={18} className="journal-date-bookmark mr-1 h-[14px] w-[14px] sm:h-[18px] sm:w-[18px]" />
@@ -210,19 +217,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
                 {/* 日付の下に予定を最大3件表示 */}
                 <div className="flex min-w-0 flex-col gap-0 overflow-hidden">
-                  {item.dayEvents.slice(0, 3).map((ev) => (
+                  {visibleEvents.map((ev) => (
                     <button
                       key={ev.id}
                       type="button"
                       onClick={(e) => { e.stopPropagation(); onSelectEvent(ev); }}
                       aria-label={`${ev.title || '予定'}の詳細を表示`}
                       title={ev.title || '予定'}
-                      className="flex h-[30px] w-full min-w-0 flex-shrink-0 items-center gap-0 overflow-visible px-0.5 text-left"
+                      className="flex h-[30px] w-full min-w-0 flex-shrink-0 items-center gap-0 overflow-visible px-0.5 text-left portrait:h-auto portrait:px-0"
                     >
-                      {ev.icon_key && <span className="journal-event-icon flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center">
+                      {ev.icon_key && <span className="flex h-[30px] w-[30px] flex-shrink-0 items-center justify-center portrait:hidden">
                         <HandDrawnSvg iconKey={ev.icon_key} className="h-full w-full" />
                       </span>}
-                      <span className={`flex h-[26px] min-w-0 items-center truncate rounded px-1 font-zen text-[8px] font-bold leading-tight md:text-[10px] ${
+                      <span className={`flex h-[26px] min-w-0 items-center truncate rounded px-1 font-zen text-[8px] font-bold leading-tight portrait:h-auto portrait:px-0 md:text-[10px] ${
                         ev.importance === 'important'
                           ? 'bg-[#536b58] text-white hover:bg-[#455b49]'
                           : ev.importance === 'slight'
@@ -235,7 +242,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   ))}
 
                   {item.dayEvents.length > 3 && (
-                    <div className="truncate px-1 font-zen text-[9px] font-bold leading-tight text-pink-accent md:text-[10px]">
+                    <div className="truncate px-1 font-zen text-[9px] font-bold leading-tight text-pink-accent portrait:px-0 md:text-[10px]">
                       +他{item.dayEvents.length - 3}件
                     </div>
                   )}
