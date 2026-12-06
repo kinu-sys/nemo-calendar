@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Calendar } from '@/types/database';
 import { X, Users, Plus, KeyRound, Copy, Check, UserRound } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { calendarLabel } from '@/lib/calendarLabels';
 
 interface CalendarManagerModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ interface CalendarManagerModalProps {
   onClose: () => void;
   onSelectCalendar: (cal: Calendar) => void;
   onCreateCalendar: (name: string, description: string) => Promise<void>;
+  onRenameCalendar: (calendarId: string, name: string) => Promise<void>;
   onJoinCalendar: (code: string) => Promise<boolean>;
   userId?: string;
   profileName: string | null;
@@ -29,6 +31,7 @@ export const CalendarManagerModal: React.FC<CalendarManagerModalProps> = ({
   onClose,
   onSelectCalendar,
   onCreateCalendar,
+  onRenameCalendar,
   onJoinCalendar,
   userId,
   profileName,
@@ -39,6 +42,28 @@ export const CalendarManagerModal: React.FC<CalendarManagerModalProps> = ({
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [profileError, setProfileError] = useState('');
+  const renameDialog = useRef<HTMLDialogElement>(null);
+  const [renameTarget, setRenameTarget] = useState<Calendar | null>(null);
+  const [calendarName, setCalendarName] = useState('');
+  const [renameSaving, setRenameSaving] = useState(false);
+  const [renameError, setRenameError] = useState('');
+
+  async function saveCalendarName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmedName = calendarName.trim();
+    if (!renameTarget || !trimmedName || trimmedName === renameTarget.name || renameSaving) return;
+
+    setRenameSaving(true);
+    setRenameError('');
+    try {
+      await onRenameCalendar(renameTarget.id, trimmedName);
+      renameDialog.current?.close();
+    } catch {
+      setRenameError('カレンダー名を保存できませんでした。もう一度お試しください。');
+    } finally {
+      setRenameSaving(false);
+    }
+  }
 
   async function saveProfileName(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -314,7 +339,7 @@ export const CalendarManagerModal: React.FC<CalendarManagerModalProps> = ({
                 className="mt-1.5 block w-full rounded-xl border border-card-border bg-bg-soft px-3 py-2 text-sm font-normal"
               >
                 {calendars.map((calendar) => (
-                  <option key={calendar.id} value={calendar.id}>{calendar.name}</option>
+                  <option key={calendar.id} value={calendar.id}>{calendarLabel(calendar, calendars)}</option>
                 ))}
               </select>
             </label>
@@ -344,14 +369,14 @@ export const CalendarManagerModal: React.FC<CalendarManagerModalProps> = ({
                   }`}
                 >
                   <div
-                    className="flex-1 cursor-pointer"
+                    className="min-w-0 flex-1 cursor-pointer"
                     onClick={() => {
                       onSelectCalendar(cal);
                       onClose();
                     }}
                   >
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm text-text-main">{cal.name}</span>
+                      <span className="break-all font-bold text-sm text-text-main">{cal.name}</span>
                       {isSelected && (
                         <span className="text-[10px] bg-pink-accent text-white px-2 py-0.5 rounded-full font-bold">
                           表示中
@@ -363,6 +388,20 @@ export const CalendarManagerModal: React.FC<CalendarManagerModalProps> = ({
                     )}
                   </div>
 
+                  {userId && cal.created_by === userId && (
+                    <button
+                      type="button"
+                      className="ml-2 shrink-0 rounded-xl border border-card-border bg-white px-2.5 py-1.5 text-xs font-medium hover:bg-pink-soft"
+                      onClick={() => {
+                        setRenameTarget(cal);
+                        setCalendarName(cal.name);
+                        setRenameError('');
+                        renameDialog.current?.showModal();
+                      }}
+                    >
+                      名前変更
+                    </button>
+                  )}
                   {/* 招待コードコピーボタン */}
                   <button
                     onClick={() => copyCode(cal)}
@@ -507,6 +546,35 @@ export const CalendarManagerModal: React.FC<CalendarManagerModalProps> = ({
           </button>
         </div>
       </div>
+      <dialog
+        ref={renameDialog}
+        aria-labelledby="calendar-rename-title"
+        onCancel={(event) => { if (renameSaving) event.preventDefault(); }}
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl bg-white p-5 text-text-main shadow-soft backdrop:bg-[#5c4d49]/45"
+      >
+        <h2 id="calendar-rename-title" className="mb-4 text-lg font-bold">カレンダー名を変更</h2>
+        <form onSubmit={saveCalendarName} aria-busy={renameSaving}>
+          <label htmlFor="calendar-rename-name" className="block text-sm font-bold">カレンダー名</label>
+          <input
+            id="calendar-rename-name"
+            className="mt-1 w-full rounded-xl border border-card-border px-3 py-2 text-sm"
+            value={calendarName}
+            onChange={(event) => { setCalendarName(event.target.value); setRenameError(''); }}
+            disabled={renameSaving}
+            required
+          />
+          <p className="mt-2 text-xs text-text-muted">変更後の名前は参加者全員に表示されます。</p>
+          {renameError && <p role="alert" className="mt-2 text-sm text-red-700">{renameError}</p>}
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" onClick={() => renameDialog.current?.close()} disabled={renameSaving}
+              className="rounded-full border border-card-border px-4 py-2 text-sm">キャンセル</button>
+            <button type="submit" disabled={renameSaving || !calendarName.trim() || calendarName.trim() === renameTarget?.name}
+              className="rounded-full bg-[#536b58] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+              {renameSaving ? '保存中…' : '保存'}
+            </button>
+          </div>
+        </form>
+      </dialog>
       <dialog
         ref={profileDialog}
         aria-labelledby="profile-title"

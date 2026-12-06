@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { LockKeyhole, Users } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { calendarLabel } from '@/lib/calendarLabels';
 import type { Calendar } from '@/types/database';
 
 const MAX_LENGTH = 150;
@@ -105,6 +106,8 @@ function JournalPage({ userId, authorName, date, calendar, calendars, onSaved, d
     pending.set(date, write());
   }
 
+  const sharedCalendar = calendars.find(({ id }) => id === draft.calendarId);
+
   return (
     <section id="daily-journal" aria-labelledby="daily-journal-title" className="daily-journal">
       <header className="daily-journal-header">
@@ -120,10 +123,10 @@ function JournalPage({ userId, authorName, date, calendar, calendars, onSaved, d
             onChange={(event) => updateDraft({ ...draft, calendarId: event.target.value || null })}
           >
             <option value="">非公開</option>
-            <option value={calendar.id}>共有する（{calendar.name}）</option>
+            <option value={calendar.id}>共有する（{calendarLabel(calendar, calendars)}）</option>
             {draft.calendarId && draft.calendarId !== calendar.id && (
               <option value={draft.calendarId}>
-                共有する（{calendars.find(({ id }) => id === draft.calendarId)?.name ?? '別のカレンダー'}）
+                共有する（{sharedCalendar ? calendarLabel(sharedCalendar, calendars) : '別のカレンダー'}）
               </option>
             )}
           </select>

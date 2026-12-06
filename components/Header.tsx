@@ -5,6 +5,7 @@ import { Calendar } from '@/types/database';
 import Image from 'next/image';
 import { Users, LogOut } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { calendarLabel } from '@/lib/calendarLabels';
 import { useRouter } from 'next/navigation';
 
 interface HeaderProps {
@@ -68,7 +69,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               {calendars.map((cal) => (
                 <option key={cal.id} value={cal.id}>
-                  {cal.name}
+                  {calendarLabel(cal, calendars)}
                 </option>
               ))}
             </select>

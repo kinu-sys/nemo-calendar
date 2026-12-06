@@ -20,6 +20,9 @@ const PERSONAL_CALENDAR_NAME = 'マイカレンダー';
 function getInitialCalendar(calendars: Calendar[], user: User | null) {
   return calendars.find((calendar) => calendar.id === user?.user_metadata.default_calendar_id)
     ?? calendars.find((calendar) => calendar.name === PERSONAL_CALENDAR_NAME && calendar.created_by === user?.id)
+    ?? calendars
+      .filter((calendar) => calendar.created_by === user?.id)
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))[0]
     ?? calendars[0];
 }
 
@@ -503,6 +506,27 @@ export default function CalendarAppPage() {
     }
   };
 
+  const handleRenameCalendar = async (calendarId: string, name: string) => {
+    if (!user || !calendars.some((calendar) => calendar.id === calendarId && calendar.created_by === user.id)) {
+      throw new Error('カレンダーの名前を変更する権限がありません。');
+    }
+
+    const { data, error } = await supabase.from('calendars')
+      .update({ name })
+      .eq('id', calendarId)
+      .eq('created_by', user.id)
+      .select('name')
+      .single();
+
+    if (error) throw error;
+    setCalendars((previous) => previous.map((calendar) =>
+      calendar.id === calendarId ? { ...calendar, name: data.name } : calendar,
+    ));
+    setCurrentCalendar((previous) =>
+      previous?.id === calendarId ? { ...previous, name: data.name } : previous,
+    );
+  };
+
   const handleJoinCalendar = async (code: string): Promise<boolean> => {
     if (!user) return false;
     const { data, error } = await supabase.rpc('join_calendar_by_code', { code });
@@ -685,6 +709,7 @@ export default function CalendarAppPage() {
         onClose={() => setIsCalendarManagerOpen(false)}
         onSelectCalendar={(cal) => setCurrentCalendar(cal)}
         onCreateCalendar={handleCreateCalendar}
+        onRenameCalendar={handleRenameCalendar}
         onJoinCalendar={handleJoinCalendar}
       />
     </div>
