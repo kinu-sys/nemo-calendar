@@ -229,7 +229,7 @@ function SharedJournalEntries({ calendarId, date, userId }: { calendarId: string
     );
   }
   return entries.map((entry) => (
-    <article key={entry.user_id} className="mt-3 border-t-[3px] border-double border-[#b9a489] pt-3">
+    <article key={entry.user_id} className="mt-0.5 last:pb-3">
       <p className="daily-journal-paper whitespace-pre-wrap break-words">
         <strong>{entry.name}：</strong>{' '}{entry.body}
       </p>
