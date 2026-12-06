@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
 import { Calendar, CalendarEvent, IconItem } from '@/types/database';
@@ -9,10 +10,18 @@ import { sortEventsByStartTime } from '@/lib/eventOrder';
 import { Header } from '@/components/Header';
 import { CalendarView } from '@/components/CalendarView';
 import { DailyJournal } from '@/components/DailyJournal';
-import { SidePanel } from '@/components/SidePanel';
+import { DaySchedule, SidePanel } from '@/components/SidePanel';
 import { IconManageModal } from '@/components/IconManageModal';
 import { CalendarManagerModal } from '@/components/CalendarManagerModal';
 import { EventEditModal } from '@/components/EventEditModal';
+
+const PERSONAL_CALENDAR_NAME = 'マイカレンダー';
+
+function getInitialCalendar(calendars: Calendar[], user: User | null) {
+  return calendars.find((calendar) => calendar.id === user?.user_metadata.default_calendar_id)
+    ?? calendars.find((calendar) => calendar.name === PERSONAL_CALENDAR_NAME && calendar.created_by === user?.id)
+    ?? calendars[0];
+}
 
 // 日付キーフォーマット YYYY-MM-DD
 function formatDateKey(date: Date): string {
@@ -27,7 +36,8 @@ export default function CalendarAppPage() {
   const router = useRouter();
 
   // ユーザー & カレンダー状態
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [profileName, setProfileName] = useState<string | null>(null);
   const [calendars, setCalendars] = useState<Calendar[]>([]);
   const [currentCalendar, setCurrentCalendar] = useState<Calendar | null>(null);
 
@@ -37,17 +47,18 @@ export default function CalendarAppPage() {
   const [journalMonth, setJournalMonth] = useState<{ key: string; dates: Set<string> } | null>(null);
   const [journalRevision, setJournalRevision] = useState(0);
   const userId = user?.id;
+  const calendarId = currentCalendar?.id;
   const monthStart = formatDateKey(new Date(currentDate.getFullYear(), currentDate.getMonth(), 1));
   const nextMonthStart = formatDateKey(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
-  const journalMonthKey = `${userId}:${monthStart}`;
+  const journalMonthKey = `${userId}:${calendarId}:${monthStart}`;
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || !calendarId) return;
     const controller = new AbortController();
 
     async function loadJournalDates() {
       const { data, error } = await supabase.from('daily_journal')
-        .select('entry_date').eq('user_id', userId)
+        .select('entry_date').or(`user_id.eq.${userId},shared_calendar_id.eq.${calendarId}`)
         .gte('entry_date', monthStart).lt('entry_date', nextMonthStart)
         .abortSignal(controller.signal);
       if (!error && !controller.signal.aborted) {
@@ -57,7 +68,7 @@ export default function CalendarAppPage() {
 
     void loadJournalDates();
     return () => controller.abort();
-  }, [journalMonthKey, journalRevision, monthStart, nextMonthStart, supabase, userId]);
+  }, [calendarId, journalMonthKey, journalRevision, monthStart, nextMonthStart, supabase, userId]);
 
   // データ状態
   const [events, setEvents] = useState<Record<string, CalendarEvent[]>>({});
@@ -71,7 +82,7 @@ export default function CalendarAppPage() {
   const [eventModalIconKey, setEventModalIconKey] = useState<string | undefined>(undefined);
   const [isIconManagerOpen, setIsIconManagerOpen] = useState<boolean>(false);
   const [isCalendarManagerOpen, setIsCalendarManagerOpen] = useState<boolean>(false);
-  const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
+  const dayScheduleDialog = useRef<HTMLDialogElement>(null);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [duplicatingEvent, setDuplicatingEvent] = useState<CalendarEvent | null>(null);
 
@@ -90,10 +101,11 @@ export default function CalendarAppPage() {
       setUser(user);
 
       // ユーザーの所属カレンダーを取得
-      const { data: memberRows, error: memberErr } = await supabase
-        .from('calendar_members')
-        .select('calendar_id, calendars (*)')
-        .eq('user_id', user.id);
+      const [{ data: memberRows, error: memberErr }, { data: profile }] = await Promise.all([
+        supabase.from('calendar_members').select('calendar_id, calendars (*)').eq('user_id', user.id),
+        supabase.from('profiles').select('display_name').eq('id', user.id).maybeSingle(),
+      ]);
+      setProfileName(profile?.display_name?.trim() || null);
 
       if (memberErr) {
         console.error('カレンダー取得エラー:', memberErr);
@@ -116,7 +128,7 @@ export default function CalendarAppPage() {
         const { error: createErr } = await supabase
           .from('calendars')
           .insert({
-            name: 'マイカレンダー',
+            name: PERSONAL_CALENDAR_NAME,
             description: '個人・共有の予定',
             created_by: user.id,
           });
@@ -147,7 +159,7 @@ export default function CalendarAppPage() {
 
       setCalendars(calList);
       if (calList.length > 0) {
-        setCurrentCalendar(calList[0]);
+        setCurrentCalendar(getInitialCalendar(calList, user));
       }
       setLoading(false);
     }
@@ -306,7 +318,6 @@ export default function CalendarAppPage() {
       }
       return next;
     });
-    setSelectedEvent((prev) => prev?.id === eventId ? null : prev);
   };
 
   const handleDuplicateEvent = (event: CalendarEvent) => {
@@ -411,7 +422,6 @@ export default function CalendarAppPage() {
     setSelectedDateStr(updated.date);
     const [year, month] = updated.date.split('-').map(Number);
     setCurrentDate(new Date(year, month - 1, 1));
-    setSelectedEvent(updated);
   };
 
   // アイコン操作
@@ -464,6 +474,16 @@ export default function CalendarAppPage() {
   };
 
   // カレンダー操作
+  const defaultCalendarId = getInitialCalendar(calendars, user)?.id ?? '';
+
+  const handleSaveDefaultCalendar = async (calendarId: string) => {
+    const { data, error } = await supabase.auth.updateUser({
+      data: { default_calendar_id: calendarId },
+    });
+    if (error) throw error;
+    setUser(data.user);
+  };
+
   const handleCreateCalendar = async (name: string, description: string) => {
     if (!user) return;
     const { data, error } = await supabase
@@ -484,6 +504,7 @@ export default function CalendarAppPage() {
   };
 
   const handleJoinCalendar = async (code: string): Promise<boolean> => {
+    if (!user) return false;
     const { data, error } = await supabase.rpc('join_calendar_by_code', { code });
     if (error || !data || !data.success) {
       return false;
@@ -546,21 +567,20 @@ export default function CalendarAppPage() {
           selectedDateStr={selectedDateStr}
           events={events}
           journalDates={journalMonth?.key === journalMonthKey ? journalMonth.dates : undefined}
-          onSelectDate={(d) => { setSelectedDateStr(d); setSelectedEvent(null); }}
-          onSelectEvent={(event) => { setSelectedDateStr(event.date); setSelectedEvent(event); }}
-          onOpenAddModal={(d) => {
-            setSelectedDateStr(d);
-            setEventModalIconKey(undefined);
-            setIsEventModalOpen(true);
+          onSelectDate={(date) => {
+            setSelectedDateStr(date);
+            dayScheduleDialog.current?.showModal();
           }}
           onPrevMonth={handlePrevMonth}
           onNextMonth={handleNextMonth}
           onChangeMonth={(year, month) => setCurrentDate(new Date(year, month, 1))}
           onToday={handleToday}
         />
-        {userId && (
+        {userId && currentCalendar && (
           <div className="journal-diary min-w-0">
             <DailyJournal key={userId} userId={userId} date={selectedDateStr}
+              authorName={profileName || user.user_metadata.display_name || user.user_metadata.full_name || user.email?.split('@')[0] || '自分'}
+              calendar={currentCalendar} calendars={calendars}
               onSaved={() => setJournalRevision((value) => value + 1)} />
           </div>
         )}
@@ -590,6 +610,39 @@ export default function CalendarAppPage() {
         <span className="journal-footer-rule journal-footer-rule-right" />
         <img src="/decorations/botanical-corner-open-mirrored.png" alt="" className="journal-decoration journal-footer-flower journal-footer-flower-right" />
       </div>
+
+      <dialog
+        ref={dayScheduleDialog}
+        aria-label="選択した日の予定"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto overscroll-contain rounded-3xl bg-white text-text-main shadow-soft backdrop:bg-[#5c4d49]/45"
+      >
+        <div className="sticky top-0 z-10 flex justify-end border-b border-card-border bg-white px-4 py-2">
+          <form method="dialog">
+            <button type="submit" className="rounded-full bg-pink-soft px-4 py-2 text-sm font-bold hover:bg-pink-border">
+              閉じる
+            </button>
+          </form>
+        </div>
+        <DaySchedule
+          selectedDateStr={selectedDateStr}
+          dayEvents={selectedDayEvents}
+          onOpenAddModal={() => {
+            dayScheduleDialog.current?.close();
+            setEventModalIconKey(undefined);
+            setIsEventModalOpen(true);
+          }}
+          onDeleteEvent={handleDeleteEvent}
+          onEditEvent={(event) => {
+            dayScheduleDialog.current?.close();
+            setDuplicatingEvent(null);
+            setEditingEvent(event);
+          }}
+          onDuplicateEvent={(event) => {
+            dayScheduleDialog.current?.close();
+            handleDuplicateEvent(event);
+          }}
+        />
+      </dialog>
 
       <EventEditModal
         event={duplicatingEvent ?? editingEvent}
@@ -622,8 +675,13 @@ export default function CalendarAppPage() {
       {/* カレンダー管理・共有モーダル */}
       <CalendarManagerModal
         isOpen={isCalendarManagerOpen}
+        userId={userId}
+        profileName={profileName}
+        onProfileNameSaved={setProfileName}
         calendars={calendars}
         currentCalendar={currentCalendar}
+        defaultCalendarId={defaultCalendarId}
+        onSaveDefaultCalendar={handleSaveDefaultCalendar}
         onClose={() => setIsCalendarManagerOpen(false)}
         onSelectCalendar={(cal) => setCurrentCalendar(cal)}
         onCreateCalendar={handleCreateCalendar}

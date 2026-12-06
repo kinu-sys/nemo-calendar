@@ -1,30 +1,69 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Calendar } from '@/types/database';
-import { X, Users, Plus, KeyRound, Copy, Check } from 'lucide-react';
+import { X, Users, Plus, KeyRound, Copy, Check, UserRound } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
 interface CalendarManagerModalProps {
   isOpen: boolean;
   calendars: Calendar[];
   currentCalendar: Calendar | null;
+  defaultCalendarId: string;
+  onSaveDefaultCalendar: (calendarId: string) => Promise<void>;
   onClose: () => void;
   onSelectCalendar: (cal: Calendar) => void;
   onCreateCalendar: (name: string, description: string) => Promise<void>;
   onJoinCalendar: (code: string) => Promise<boolean>;
+  userId?: string;
+  profileName: string | null;
+  onProfileNameSaved: (name: string) => void;
 }
 
 export const CalendarManagerModal: React.FC<CalendarManagerModalProps> = ({
   isOpen,
   calendars,
   currentCalendar,
+  defaultCalendarId,
+  onSaveDefaultCalendar,
   onClose,
   onSelectCalendar,
   onCreateCalendar,
   onJoinCalendar,
+  userId,
+  profileName,
+  onProfileNameSaved,
 }) => {
-  const [tab, setTab] = useState<'list' | 'create' | 'join'>('list');
+  const supabase = createClient();
+  const profileDialog = useRef<HTMLDialogElement>(null);
+  const [name, setName] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [profileError, setProfileError] = useState('');
+
+  async function saveProfileName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const displayName = name.trim();
+    if (!userId || !displayName || displayName === profileName || saving) return;
+    setSaving(true);
+    setProfileError('');
+    try {
+      const { data, error } = await supabase.from('profiles')
+        .update({ display_name: displayName }).eq('id', userId)
+        .select('display_name').single();
+      if (error || !data) throw error;
+      onProfileNameSaved(data.display_name);
+      profileDialog.current?.close();
+    } catch {
+      setProfileError('表示名を保存できませんでした。もう一度お試しください。');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const [tab, setTab] = useState<'list' | 'create' | 'join' | 'settings'>('list');
+  const [preferredCalendarId, setPreferredCalendarId] = useState('');
+  const [settingsStatus, setSettingsStatus] = useState('');
+  const [settingsSaving, setSettingsSaving] = useState(false);
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [inviteCode, setInviteCode] = useState('');
@@ -41,7 +80,7 @@ export const CalendarManagerModal: React.FC<CalendarManagerModalProps> = ({
   const [membersError, setMembersError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isOpen || !currentCalendar) return;
+    if (!isOpen || !currentCalendar || tab !== 'list') return;
 
     const calendarId = currentCalendar.id;
     let cancelled = false;
@@ -58,7 +97,8 @@ export const CalendarManagerModal: React.FC<CalendarManagerModalProps> = ({
         .order('joined_at', { ascending: true });
 
       if (memberError) {
-        if (!cancelled) setMembersError(memberError.message);
+        if (cancelled) return;
+        setMembersError(memberError.message);
         setMembersLoading(false);
         return;
       }
@@ -92,9 +132,23 @@ export const CalendarManagerModal: React.FC<CalendarManagerModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, currentCalendar?.id]);
+  }, [isOpen, currentCalendar?.id, tab]);
 
   if (!isOpen) return null;
+
+  const handleSaveSettings = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSettingsSaving(true);
+    setSettingsStatus('');
+    try {
+      await onSaveDefaultCalendar(preferredCalendarId);
+      setSettingsStatus('保存しました。次にアプリを開くときに反映されます。');
+    } catch {
+      setSettingsStatus('保存できませんでした。もう一度お試しください。');
+    } finally {
+      setSettingsSaving(false);
+    }
+  };
 
   const handleCreate = async () => {
     if (!newName.trim()) {
@@ -155,6 +209,22 @@ export const CalendarManagerModal: React.FC<CalendarManagerModalProps> = ({
             <Users className="w-5 h-5 text-pink-accent" />
             <span>カレンダーの共有 & 管理</span>
           </h3>
+          {userId && (
+            <button
+              type="button"
+              className="ml-auto mr-2 flex shrink-0 items-center gap-1 rounded-full border border-card-border bg-white px-3 py-1.5 text-xs font-bold shadow-subtle hover:bg-pink-soft"
+              aria-label="プロフィール"
+              title="プロフィールの表示名を変更"
+              onClick={() => {
+                setName(profileName ?? '');
+                setProfileError('');
+                profileDialog.current?.showModal();
+              }}
+            >
+              <UserRound className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>プロフィール</span>
+            </button>
+          )}
           <button
             onClick={onClose}
             className="text-text-muted hover:text-text-main p-1 rounded-full hover:bg-pink-soft transition-colors"
@@ -192,6 +262,24 @@ export const CalendarManagerModal: React.FC<CalendarManagerModalProps> = ({
             コードで参加
           </button>
           <button
+            type="button"
+            onClick={() => {
+              setTab('settings');
+              setErrorMsg(null);
+              if (!settingsSaving) {
+                setPreferredCalendarId(defaultCalendarId);
+                setSettingsStatus('');
+              }
+            }}
+            className={`flex-1 py-2 border-b-2 transition-all ${
+              tab === 'settings'
+                ? 'border-pink-accent text-pink-accent'
+                : 'border-transparent text-text-muted hover:text-text-main'
+            }`}
+          >
+            表示設定
+          </button>
+          <button
             onClick={() => {
               setTab('create');
               setErrorMsg(null);
@@ -210,6 +298,35 @@ export const CalendarManagerModal: React.FC<CalendarManagerModalProps> = ({
           <div className="mb-3 p-2.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600 font-medium">
             {errorMsg}
           </div>
+        )}
+
+        {tab === 'settings' && (
+          <form onSubmit={handleSaveSettings} className="mb-4 space-y-3">
+            <label className="block text-sm font-bold">
+              最初に表示するカレンダー
+              <select
+                value={preferredCalendarId}
+                disabled={settingsSaving}
+                onChange={(event) => {
+                  setPreferredCalendarId(event.target.value);
+                  setSettingsStatus('');
+                }}
+                className="mt-1.5 block w-full rounded-xl border border-card-border bg-bg-soft px-3 py-2 text-sm font-normal"
+              >
+                {calendars.map((calendar) => (
+                  <option key={calendar.id} value={calendar.id}>{calendar.name}</option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="submit"
+              disabled={settingsSaving || preferredCalendarId === defaultCalendarId}
+              className="rounded-xl bg-pink-accent px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+            >
+              {settingsSaving ? '保存中…' : '保存'}
+            </button>
+            <p role="status" className="text-xs text-text-muted">{settingsStatus}</p>
+          </form>
         )}
 
         {/* 参加中一覧 */}
@@ -286,21 +403,24 @@ export const CalendarManagerModal: React.FC<CalendarManagerModalProps> = ({
               <p className="text-xs text-text-muted">参加者はいません。</p>
             ) : (
               <ul className="space-y-2">
-                {members.map((member) => (
-                  <li key={member.user_id} className="flex items-center justify-between rounded-xl bg-bg-soft px-3 py-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-text-main">
-                        {member.display_name || member.email || '参加者'}
-                      </p>
-                      {member.display_name && member.email && (
-                        <p className="truncate text-xs text-text-muted">{member.email}</p>
-                      )}
-                    </div>
-                    <span className="ml-3 flex-shrink-0 rounded-full bg-white px-2 py-1 text-[10px] font-bold text-text-muted">
-                      {member.role === 'owner' ? 'オーナー' : 'メンバー'}
-                    </span>
-                  </li>
-                ))}
+                {members.map((member) => {
+                  const displayName = member.user_id === userId ? profileName ?? member.display_name : member.display_name;
+                  return (
+                    <li key={member.user_id} className="flex items-center justify-between rounded-xl bg-bg-soft px-3 py-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-text-main">
+                          {displayName || member.email || '参加者'}
+                        </p>
+                        {displayName && member.email && (
+                          <p className="truncate text-xs text-text-muted">{member.email}</p>
+                        )}
+                      </div>
+                      <span className="ml-3 flex-shrink-0 rounded-full bg-white px-2 py-1 text-[10px] font-bold text-text-muted">
+                        {member.role === 'owner' ? 'オーナー' : 'メンバー'}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>
@@ -387,6 +507,34 @@ export const CalendarManagerModal: React.FC<CalendarManagerModalProps> = ({
           </button>
         </div>
       </div>
+      <dialog
+        ref={profileDialog}
+        aria-labelledby="profile-title"
+        onCancel={(event) => { if (saving) event.preventDefault(); }}
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl bg-white p-5 text-text-main shadow-soft backdrop:bg-[#5c4d49]/45"
+      >
+        <h2 id="profile-title" className="mb-4 text-lg font-bold">プロフィール</h2>
+        <form onSubmit={saveProfileName} aria-busy={saving}>
+          <label htmlFor="profile-display-name" className="block text-sm font-bold">表示名</label>
+          <input
+            id="profile-display-name"
+            className="mt-1 w-full rounded-xl border border-card-border px-3 py-2 text-sm"
+            value={name}
+            onChange={(event) => { setName(event.target.value); setProfileError(''); }}
+            disabled={saving}
+            required
+          />
+          {profileError && <p role="alert" className="mt-2 text-sm text-red-700">{profileError}</p>}
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" onClick={() => profileDialog.current?.close()} disabled={saving}
+              className="rounded-full border border-card-border px-4 py-2 text-sm">キャンセル</button>
+            <button type="submit" disabled={saving || !name.trim() || name.trim() === profileName}
+              className="rounded-full bg-[#536b58] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+              {saving ? '保存中…' : '保存'}
+            </button>
+          </div>
+        </form>
+      </dialog>
     </div>
   );
 };

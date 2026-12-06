@@ -13,8 +13,6 @@ interface CalendarViewProps {
   events: Record<string, CalendarEvent[]>;
   journalDates?: ReadonlySet<string>;
   onSelectDate: (dateStr: string) => void;
-  onSelectEvent: (event: CalendarEvent) => void;
-  onOpenAddModal: (dateStr: string) => void;
   onPrevMonth: () => void;
   onNextMonth: () => void;
   onChangeMonth: (year: number, month: number) => void;
@@ -27,8 +25,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   events,
   journalDates,
   onSelectDate,
-  onSelectEvent,
-  onOpenAddModal,
   onPrevMonth,
   onNextMonth,
   onChangeMonth,
@@ -172,7 +168,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <div
                 key={item.dateKey}
                 onClick={() => onSelectDate(item.dateKey)}
-                onDoubleClick={() => onOpenAddModal(item.dateKey)}
                 className={`relative flex min-h-16 cursor-pointer select-none flex-col border-b border-[#eee9dc] p-0.5 transition-all ${
                   !isRightEdge ? 'border-r border-[#eee9dc]' : ''
                 } ${
@@ -189,6 +184,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     aria-label={`${item.dateKey} の日記と予定を表示${hasJournal ? '（日記あり）' : ''}`}
                     aria-pressed={item.isSelected}
                     aria-controls="daily-journal"
+                    aria-haspopup="dialog"
                     className={`journal-date-button min-h-7 min-w-7 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#657c66] tabular-nums text-[16px] font-bold inline-flex items-center justify-center ${
                       item.isToday
                         ? 'h-7 w-7 rounded-full border border-[#c3b779] bg-[#657c66] text-white shadow-[0_2px_6px_rgba(83,107,88,0.24)]'
@@ -224,7 +220,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <button
                       key={ev.id}
                       type="button"
-                      onClick={(e) => { e.stopPropagation(); onSelectEvent(ev); }}
+                      onClick={(e) => { e.stopPropagation(); onSelectDate(item.dateKey); }}
                       aria-label={`${ev.title || '予定'}の詳細を表示`}
                       title={ev.title || '予定'}
                       className="flex h-[30px] w-full min-w-0 flex-shrink-0 items-center gap-0 overflow-visible px-0.5 text-left portrait:h-auto portrait:px-0"
