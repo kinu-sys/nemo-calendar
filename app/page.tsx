@@ -571,6 +571,11 @@ export default function CalendarAppPage() {
 
   const selectedDayEvents = sortEventsByStartTime(events[selectedDateStr]);
 
+  const openNewEventModal = (iconKey?: string) => {
+    setEventModalIconKey(iconKey);
+    setIsEventModalOpen(true);
+  };
+
   return (
     <div className="nemo-journal mx-auto w-full max-w-[2240px]">
       {/* ヘッダー */}
@@ -593,7 +598,11 @@ export default function CalendarAppPage() {
           journalDates={journalMonth?.key === journalMonthKey ? journalMonth.dates : undefined}
           onSelectDate={(date) => {
             setSelectedDateStr(date);
-            dayScheduleDialog.current?.showModal();
+            if (events[date]?.length) {
+              dayScheduleDialog.current?.showModal();
+            } else {
+              openNewEventModal();
+            }
           }}
           onPrevMonth={handlePrevMonth}
           onNextMonth={handleNextMonth}
@@ -616,10 +625,7 @@ export default function CalendarAppPage() {
           dayEvents={selectedDayEvents}
           countdownEvents={Object.values(events).flat().filter((item) => item.countdown_enabled && item.date >= new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date())).sort((a, b) => a.date.localeCompare(b.date))}
           quickIcons={customIcons}
-          onOpenAddModal={(iconKey) => {
-            setEventModalIconKey(iconKey);
-            setIsEventModalOpen(true);
-          }}
+          onOpenAddModal={openNewEventModal}
           onDeleteEvent={handleDeleteEvent}
           onOpenIconManager={() => setIsIconManagerOpen(true)}
           onEditEvent={(event) => { setDuplicatingEvent(null); setEditingEvent(event); }}
@@ -652,8 +658,7 @@ export default function CalendarAppPage() {
           dayEvents={selectedDayEvents}
           onOpenAddModal={() => {
             dayScheduleDialog.current?.close();
-            setEventModalIconKey(undefined);
-            setIsEventModalOpen(true);
+            openNewEventModal();
           }}
           onDeleteEvent={handleDeleteEvent}
           onEditEvent={(event) => {

@@ -42,7 +42,7 @@ export const Header: React.FC<HeaderProps> = ({
             alt="Nemo Calendar"
             width={300}
             height={100}
-            sizes="(max-width: 639px) and (orientation: portrait) 200px, (min-width: 1600px) 360px, (max-width: 1199px) 280px, 310px"
+            sizes="(max-width: 639px) 200px, (min-width: 1600px) 360px, (max-width: 1199px) 280px, 310px"
             className="journal-logo"
           />
           <Image

@@ -82,7 +82,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
           <span>カウントダウン</span>
         </div>
         {countdownEvents.length === 0 ? <p className="py-2 text-center text-[11px] text-text-light">設定した予定はありません</p> : (
-          <div className="max-h-40 space-y-1 overflow-y-auto">
+          <div className="space-y-1">
             {countdownEvents.map((event) => {
               const days = daysUntil(event.date);
               return <div key={event.id} className="flex items-center justify-between gap-2 rounded-xl border border-pink-border bg-[#fffaf9] px-2 py-1.5">
@@ -146,29 +146,34 @@ export const DaySchedule: React.FC<Pick<SidePanelProps,
                 key={ev.id}
                 className="w-full rounded-xl border border-pink-border bg-[#fffaf9] p-2 text-left text-[11px]"
               >
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-start gap-1.5">
                   {ev.icon_key ? <HandDrawnSvg iconKey={ev.icon_key} className="h-9 w-9 flex-shrink-0" /> : <CalendarDays className="h-6 w-6 flex-shrink-0 text-pink-accent" />}
                   <div className="min-w-0 flex-1">
                     <div className="whitespace-pre-wrap [overflow-wrap:anywhere] text-[13px] font-bold text-text-main">{ev.title}</div>
                     <div className="mt-0.5 text-text-muted">{ev.start_time ? `${ev.start_time.slice(0, 5)}${ev.end_time ? `〜${ev.end_time.slice(0, 5)}` : '〜'}` : '時間未設定'}</div>
+                    {ev.location && (
+                      <div className="mt-0.5 flex gap-1.5 text-text-muted">
+                        <MapPin className="h-3.5 w-3.5 shrink-0" />
+                        <span className="min-w-0 [overflow-wrap:anywhere]">{ev.location}</span>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex shrink-0 flex-col gap-0.5">
-                    <button type="button" onClick={() => onEditEvent(ev)} className="rounded-md border border-pink-border bg-pink-soft px-1.5 py-0.5 text-[10px] font-bold leading-tight text-[#a94f45]">編集</button>
-                    <button type="button" onClick={() => onDuplicateEvent(ev)} className="flex items-center justify-center gap-0.5 rounded-md border border-[#e5d3ce] bg-[#f2e7e4] px-1.5 py-0.5 text-[10px] font-bold leading-tight text-text-main" aria-label={`${ev.title}を複製`}>
-                      <Copy className="h-2.5 w-2.5" />複製
+                  <div className="flex shrink-0 flex-col gap-1">
+                    <button type="button" onClick={() => onEditEvent(ev)} className="rounded-md border border-pink-border bg-pink-soft px-2 py-1 text-xs font-bold text-[#a94f45]">編集</button>
+                    <button type="button" onClick={() => onDuplicateEvent(ev)} className="flex items-center justify-center gap-1 rounded-md border border-[#e5d3ce] bg-[#f2e7e4] px-2 py-1 text-xs font-bold text-text-main" aria-label={`${ev.title}を複製`}>
+                      <Copy className="h-3 w-3" />複製
                     </button>
                   </div>
                   <button
                     type="button"
                     onClick={() => onDeleteEvent(ev.id)}
-                    className="shrink-0 rounded-md p-1 text-text-muted transition-all hover:bg-red-50 hover:text-sun"
+                    className="shrink-0 self-center rounded-md p-1 text-text-muted transition-all hover:bg-red-50 hover:text-sun"
                     title="削除"
                     aria-label={`${ev.title}を削除`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
-                {ev.location && <div className="mt-2 flex gap-1.5 text-text-muted"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="min-w-0 [overflow-wrap:anywhere]">{ev.location}</span></div>}
                 {ev.memo && <p className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere] text-text-muted">{ev.memo}</p>}
               </div>
             );

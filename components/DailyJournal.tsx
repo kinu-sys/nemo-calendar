@@ -34,6 +34,7 @@ function JournalPage({ userId, authorName, date, calendar, calendars, onSaved, d
   pending: Map<string, Promise<void>>;
 }) {
   const supabase = createClient();
+  const visibilityKey = `daily-journal:last-visibility:${userId}`;
   const [saved, setSaved] = useState<JournalDraft | null>(null);
   const [draft, setDraft] = useState<JournalDraft>({ body: '', calendarId: null });
   const [loadFailed, setLoadFailed] = useState(false);
@@ -59,20 +60,38 @@ function JournalPage({ userId, authorName, date, calendar, calendars, onSaved, d
         setLoadFailed(true);
         return;
       }
-      const stored = { body: data?.body ?? '', calendarId: data?.shared_calendar_id ?? null };
+      let calendarId = data?.shared_calendar_id ?? null;
+      if (!data) {
+        try {
+          const lastCalendarId = window.localStorage.getItem(visibilityKey);
+          calendarId = calendars.find(({ id }) => id === lastCalendarId)?.id ?? null;
+        } catch {
+          // Keep new entries private if browser storage is unavailable.
+        }
+      }
+      const stored = { body: data?.body ?? '', calendarId };
       setSaved(stored);
       setDraft(drafts.get(date) ?? stored);
     }
 
     void load();
     return () => { active = false; };
-  }, [attempt, date, drafts, pending, supabase, userId]);
+  }, [attempt, calendars, date, drafts, pending, supabase, userId, visibilityKey]);
 
   function updateDraft(value: JournalDraft) {
     setDraft(value);
     if (value.body === saved?.body && value.calendarId === saved?.calendarId) drafts.delete(date);
     else drafts.set(date, value);
     setMessage('');
+  }
+
+  function changeVisibility(calendarId: string | null) {
+    updateDraft({ ...draft, calendarId });
+    try {
+      window.localStorage.setItem(visibilityKey, calendarId ?? '');
+    } catch {
+      // Browser storage is optional and does not affect the current draft.
+    }
   }
 
   function save(event: FormEvent<HTMLFormElement>) {
@@ -107,30 +126,23 @@ function JournalPage({ userId, authorName, date, calendar, calendars, onSaved, d
   }
 
   const sharedCalendar = calendars.find(({ id }) => id === draft.calendarId);
+  const placeholder = saved === null ? '日記を読み込み中…' : '心に残ったことを、ひとこと。';
 
   return (
     <section id="daily-journal" aria-labelledby="daily-journal-title" className="daily-journal">
       <header className="daily-journal-header">
         <h2 id="daily-journal-title" lang="en">Daily Journal</h2>
         <time dateTime={date}>{dateFormat.format(new Date(date))}</time>
-        <label className="daily-journal-visibility">
-          {draft.calendarId ? <Users size={14} aria-hidden="true" /> : <LockKeyhole size={14} aria-hidden="true" />}
-          <span className="sr-only sm:not-sr-only">公開範囲</span>
-          <select
-            className="min-w-0 max-w-full truncate rounded-md border border-card-border bg-white px-1 py-1"
-            disabled={saved === null || saving}
-            value={draft.calendarId ?? ''}
-            onChange={(event) => updateDraft({ ...draft, calendarId: event.target.value || null })}
-          >
-            <option value="">非公開</option>
-            <option value={calendar.id}>共有する（{calendarLabel(calendar, calendars)}）</option>
-            {draft.calendarId && draft.calendarId !== calendar.id && (
-              <option value={draft.calendarId}>
-                共有する（{sharedCalendar ? calendarLabel(sharedCalendar, calendars) : '別のカレンダー'}）
-              </option>
-            )}
-          </select>
-        </label>
+        {!loadFailed && (
+          <div className="daily-journal-actions">
+            <span id="daily-journal-count" className={tooLong ? 'text-red-800' : undefined}>
+              {length} / {MAX_LENGTH}文字{tooLong && '（上限を超えています）'}
+            </span>
+            <button type="submit" form="daily-journal-form" className="daily-journal-save" disabled={!canSave}>
+              {saving ? '保存中…' : '日記を保存'}
+            </button>
+          </div>
+        )}
         <Image src="/decorations/journal-quill-ornament.png" alt="" width={1774} height={887} sizes="(max-width: 380px) 37px, (max-width: 639px) 56px, 78px" className="daily-journal-art" />
       </header>
       {loadFailed ? (
@@ -142,36 +154,50 @@ function JournalPage({ userId, authorName, date, calendar, calendars, onSaved, d
           }}>再読み込み</button>
         </div>
       ) : (
-        <form onSubmit={save} aria-busy={saved === null || saving}>
+        <form id="daily-journal-form" onSubmit={save} aria-busy={saved === null || saving}>
+          <p className="daily-journal-status" role="status">{message || (saved && draft.calendarId !== saved.calendarId ? '公開範囲は保存すると反映されます' : '')}</p>
           <div className="daily-journal-paper flex items-start">
             <label htmlFor="daily-journal-body" className="max-w-[40%] break-words font-bold">
               {authorName}<span aria-hidden="true" className="whitespace-pre">{'： '}</span><span className="sr-only">の日記の本文</span>
             </label>
-            <textarea
-              id="daily-journal-body"
-              className="min-w-0 flex-1 resize-y bg-transparent outline-none"
-              rows={2}
-              disabled={saved === null || saving}
-              value={draft.body}
-              placeholder={saved === null ? '日記を読み込み中…' : '心に残ったことを、ひとこと。'}
-              aria-describedby="daily-journal-count"
-              aria-invalid={tooLong}
-              onChange={(event) => updateDraft({ ...draft, body: event.target.value })}
-            />
-          </div>
-          <div className="daily-journal-actions">
-            <p role="status">{message || (saved && draft.calendarId !== saved.calendarId ? '公開範囲は保存すると反映されます' : '')}</p>
-            <span id="daily-journal-count" className={tooLong ? 'text-red-800' : undefined}>
-              {length} / {MAX_LENGTH}文字{tooLong && '（上限を超えています）'}
-            </span>
-            <button type="submit" className="daily-journal-save"
-              disabled={!canSave}>
-              {saving ? '保存中…' : '日記を保存'}
-            </button>
+            <div className="relative min-h-[40px] min-w-0 flex-1">
+              <div aria-hidden="true" className="invisible whitespace-pre-wrap break-words">
+                {draft.body || placeholder}{' '}
+              </div>
+              <textarea
+                id="daily-journal-body"
+                className="absolute inset-0 h-full w-full resize-none overflow-hidden whitespace-pre-wrap break-words bg-transparent outline-none"
+                rows={2}
+                disabled={saved === null || saving}
+                value={draft.body}
+                placeholder={placeholder}
+                aria-describedby="daily-journal-count"
+                aria-invalid={tooLong}
+                onChange={(event) => updateDraft({ ...draft, body: event.target.value })}
+              />
+            </div>
           </div>
         </form>
       )}
       <SharedJournalEntries key={calendar.id} calendarId={calendar.id} date={date} userId={userId} />
+      <label className="daily-journal-visibility">
+        {draft.calendarId ? <Users size={14} aria-hidden="true" /> : <LockKeyhole size={14} aria-hidden="true" />}
+        <span className="shrink-0">公開範囲</span>
+        <select
+          className="min-w-0 max-w-full truncate rounded-md border border-card-border bg-white px-1 py-1"
+          disabled={saved === null || saving}
+          value={draft.calendarId ?? ''}
+          onChange={(event) => changeVisibility(event.target.value || null)}
+        >
+          <option value="">非公開</option>
+          <option value={calendar.id}>共有する（{calendarLabel(calendar, calendars)}）</option>
+          {draft.calendarId && draft.calendarId !== calendar.id && (
+            <option value={draft.calendarId}>
+              共有する（{sharedCalendar ? calendarLabel(sharedCalendar, calendars) : '別のカレンダー'}）
+            </option>
+          )}
+        </select>
+      </label>
     </section>
   );
 }
@@ -229,7 +255,7 @@ function SharedJournalEntries({ calendarId, date, userId }: { calendarId: string
     );
   }
   return entries.map((entry) => (
-    <article key={entry.user_id} className="mt-0.5 last:pb-3">
+    <article key={entry.user_id} className="mt-0.5">
       <p className="daily-journal-paper whitespace-pre-wrap break-words">
         <strong>{entry.name}：</strong>{' '}{entry.body}
       </p>

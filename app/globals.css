@@ -195,15 +195,17 @@ body {
 .daily-journal-visibility {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 4px;
   min-width: 0;
-  margin-inline-start: auto;
+  margin-top: 4px;
   color: #50634d;
   font-size: 11px;
 }
 .daily-journal-visibility > svg { flex-shrink: 0; }
 .daily-journal-art {
   width: 67.2px;
+  margin-inline-start: auto;
   flex-shrink: 0;
   height: auto;
   transform: translate(7px, -5px) scale(1.16);
@@ -228,15 +230,17 @@ body {
   line-height: 20px;
 }
 .daily-journal-paper textarea::placeholder { color: #786654; }
-.daily-journal-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px 8px; margin-top: 2px; font-size: 10px; }
-.daily-journal-actions p {
+.daily-journal-actions { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px 8px; min-width: 0; font-size: 10px; }
+.daily-journal-actions span { white-space: normal; text-align: end; }
+.daily-journal-status {
   position: relative;
   min-width: 0;
   margin-inline-start: clamp(76px, 10.4vw, 104px);
-  margin-inline-end: auto;
+  margin-bottom: 2px;
+  font-size: 10px;
 }
-.daily-journal-actions p:empty { display: none; }
-.daily-journal-actions p:not(:empty)::before {
+.daily-journal-status:empty { display: none; }
+.daily-journal-status:not(:empty)::before {
   content: "";
   position: absolute;
   inset-inline-start: -16px;
@@ -339,7 +343,7 @@ body {
 @media (max-width: 1023px), (orientation: portrait) {
   .journal-sidebar { padding-top: 0; }
 }
-@media (orientation: portrait) {
+@media (max-width: 1023px), (orientation: portrait) {
   .journal-date-number {
     font-family: 'Noto Sans JP', sans-serif;
     font-size: 16px;
@@ -379,7 +383,7 @@ body {
   .journal-month-controls span { font-size: 20px; }
   .nemo-journal { --journal-footer-overlap: 22px; }
 }
-@media (orientation: portrait) {
+@media (max-width: 1023px), (orientation: portrait) {
   .nemo-journal {
     --journal-title-offset: -10px;
     --journal-header-height: 92px;
@@ -435,7 +439,7 @@ body {
   .journal-month-controls select { font-size: 22px; }
   .journal-month-controls span { font-size: 17px; }
 }
-@media (max-width: 639px) and (orientation: portrait) {
+@media (max-width: 639px) {
   .journal-header { min-height: 76px; }
   .journal-logo { width: min(100%, 200px); }
   .journal-curtain {
@@ -462,7 +466,7 @@ body {
   .journal-month-nav { flex-wrap: wrap; justify-content: flex-end; }
   .journal-month-controls { flex-basis: 100%; }
 }
-@media (max-width: 535px) and (orientation: portrait) {
+@media (max-width: 535px) {
   .journal-month-nav {
     display: flex;
     flex-wrap: nowrap;
