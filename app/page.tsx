@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
@@ -13,7 +13,9 @@ import { DailyJournal } from '@/components/DailyJournal';
 import { DaySchedule, SidePanel } from '@/components/SidePanel';
 import { IconManageModal } from '@/components/IconManageModal';
 import { CalendarManagerModal } from '@/components/CalendarManagerModal';
-import { EventEditModal } from '@/components/EventEditModal';
+import { PersonalSettingsDialog } from '@/components/PersonalSettingsDialog';
+import { EventEditModal, type EventUpdates } from '@/components/EventEditModal';
+import { isMultiDayEvent } from '@/lib/eventSpans';
 
 const PERSONAL_CALENDAR_NAME = 'マイカレンダー';
 
@@ -50,6 +52,25 @@ export default function CalendarAppPage() {
   const [journalMonth, setJournalMonth] = useState<{ key: string; dates: Set<string> } | null>(null);
   const [journalRevision, setJournalRevision] = useState(0);
   const userId = user?.id;
+  const weekStartKey = userId ? `nemo-calendar:week-start:${userId}` : null;
+  const [weekStartPreference, setWeekStartPreference] = useState<{ key: string; day: 0 | 1 }>();
+  const weekStartsOn = weekStartPreference?.key === weekStartKey ? weekStartPreference.day : 1;
+
+  useEffect(() => {
+    if (!weekStartKey) return;
+    try {
+      const day = window.localStorage.getItem(weekStartKey) === '0' ? 0 : 1;
+      setWeekStartPreference({ key: weekStartKey, day });
+    } catch {
+      setWeekStartPreference(undefined);
+    }
+  }, [weekStartKey]);
+
+  function saveWeekStart(day: 0 | 1) {
+    if (!weekStartKey) return;
+    window.localStorage.setItem(weekStartKey, String(day));
+    setWeekStartPreference({ key: weekStartKey, day });
+  }
   const calendarId = currentCalendar?.id;
   const monthStart = formatDateKey(new Date(currentDate.getFullYear(), currentDate.getMonth(), 1));
   const nextMonthStart = formatDateKey(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
@@ -75,6 +96,7 @@ export default function CalendarAppPage() {
 
   // データ状態
   const [events, setEvents] = useState<Record<string, CalendarEvent[]>>({});
+  const multiDayEvents = useMemo(() => Object.values(events).flat().filter(isMultiDayEvent), [events]);
   const [customIcons, setCustomIcons] = useState<IconItem[]>(DEFAULT_ICONS);
   const [loading, setLoading] = useState<boolean>(true);
   const [calendarLoadError, setCalendarLoadError] = useState<string | null>(null);
@@ -85,6 +107,7 @@ export default function CalendarAppPage() {
   const [eventModalIconKey, setEventModalIconKey] = useState<string | undefined>(undefined);
   const [isIconManagerOpen, setIsIconManagerOpen] = useState<boolean>(false);
   const [isCalendarManagerOpen, setIsCalendarManagerOpen] = useState<boolean>(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const dayScheduleDialog = useRef<HTMLDialogElement>(null);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [duplicatingEvent, setDuplicatingEvent] = useState<CalendarEvent | null>(null);
@@ -263,7 +286,7 @@ export default function CalendarAppPage() {
   };
 
   // 予定の追加
-  const handleSaveEvent = async (dateStr: string, title: string, iconKey: string, importance: CalendarEvent['importance'], details: Pick<CalendarEvent, 'start_time' | 'end_time' | 'location' | 'memo' | 'countdown_enabled'>) => {
+  const handleSaveEvent = async ({ end_date, ...updates }: EventUpdates) => {
     if (!currentCalendar) {
       throw new Error('保存先のカレンダーが選択されていません。カレンダーを選び直してください。');
     }
@@ -275,11 +298,8 @@ export default function CalendarAppPage() {
       .from('events')
       .insert({
         calendar_id: currentCalendar.id,
-        date: dateStr,
-        title,
-        icon_key: iconKey,
-        importance,
-        ...details,
+        ...updates,
+        ...(end_date ? { end_date } : {}),
         created_by: user.id,
       })
       .select()
@@ -295,12 +315,10 @@ export default function CalendarAppPage() {
     }
 
     if (data) {
-      setEvents((prev) => {
-        const next = { ...prev };
-        if (!next[dateStr]) next[dateStr] = [];
-        next[dateStr] = [...next[dateStr], data];
-        return next;
-      });
+      setEvents((prev) => ({
+        ...prev,
+        [updates.date]: [...(prev[updates.date] ?? []).filter((event) => event.id !== data.id), data],
+      }));
       return;
     }
 
@@ -315,11 +333,9 @@ export default function CalendarAppPage() {
       return;
     }
     setEvents((prev) => {
-      const next = { ...prev };
-      if (next[selectedDateStr]) {
-        next[selectedDateStr] = next[selectedDateStr].filter((ev) => ev.id !== eventId);
-      }
-      return next;
+      const date = Object.keys(prev).find((key) => prev[key].some((event) => event.id === eventId));
+      if (!date) return prev;
+      return { ...prev, [date]: prev[date].filter((event) => event.id !== eventId) };
     });
   };
 
@@ -328,7 +344,7 @@ export default function CalendarAppPage() {
     setDuplicatingEvent(event);
   };
 
-  const handleSaveDuplicate = async (event: CalendarEvent, updates: Pick<CalendarEvent, 'date' | 'title' | 'icon_key' | 'start_time' | 'end_time' | 'location' | 'memo' | 'importance' | 'countdown_enabled'>) => {
+  const handleSaveDuplicate = async (event: CalendarEvent, { end_date, ...updates }: EventUpdates) => {
     if (!user) {
       throw new Error('ログイン状態を確認できません。');
     }
@@ -336,6 +352,7 @@ export default function CalendarAppPage() {
     const duplicate = {
       calendar_id: event.calendar_id,
       ...updates,
+      ...(end_date ? { end_date } : {}),
       created_by: user.id,
     };
     let result = await supabase.from('events').insert(duplicate).select().single();
@@ -345,7 +362,7 @@ export default function CalendarAppPage() {
     if (result.error?.message.match(/could not find the .*countdown_enabled.*column|could not find the 'countdown_enabled' column/i)) throw new Error('カウントダウン用カラムがSupabaseにありません。supabase/migrations/202611070002_add_event_countdown.sql を適用してください。');
     const missingDetailColumn = Boolean(result.error?.message.match(/could not find the .* column .* schema cache/i));
 
-    if (result.error && missingDetailColumn) {
+    if (result.error && missingDetailColumn && !end_date) {
       result = await supabase
         .from('events')
         .insert({
@@ -370,17 +387,17 @@ export default function CalendarAppPage() {
     const copiedEvent = result.data as CalendarEvent;
     setEvents((prev) => ({
       ...prev,
-      [copiedEvent.date]: [...(prev[copiedEvent.date] ?? []), copiedEvent],
+      [copiedEvent.date]: [...(prev[copiedEvent.date] ?? []).filter((event) => event.id !== copiedEvent.id), copiedEvent],
     }));
     setSelectedDateStr(copiedEvent.date);
     const [year, month] = copiedEvent.date.split('-').map(Number);
     setCurrentDate(new Date(year, month - 1, 1));
   };
 
-  const handleUpdateEvent = async (event: CalendarEvent, updates: Pick<CalendarEvent, 'date' | 'title' | 'icon_key' | 'start_time' | 'end_time' | 'location' | 'memo' | 'importance' | 'countdown_enabled'>) => {
+  const handleUpdateEvent = async (event: CalendarEvent, { end_date, ...updates }: EventUpdates) => {
     let { data, error } = await supabase
       .from('events')
-      .update(updates)
+      .update({ ...updates, ...(end_date || event.end_date ? { end_date } : {}) })
       .eq('id', event.id)
       .select()
       .single();
@@ -391,7 +408,7 @@ export default function CalendarAppPage() {
       updates.location !== (event.location ?? null) ||
       updates.memo !== (event.memo ?? null) ||
       updates.importance !== (event.importance ?? 'normal');
-    const anyDetailsChanged = detailsChanged || updates.countdown_enabled !== (event.countdown_enabled ?? false);
+    const anyDetailsChanged = detailsChanged || updates.countdown_enabled !== (event.countdown_enabled ?? false) || Boolean(end_date || event.end_date);
     const missingDetailColumn = Boolean(error?.message.match(/could not find the .* column .* schema cache/i));
 
     if (error?.message.match(/could not find the .*importance.*column|could not find the 'importance' column/i)) {
@@ -569,11 +586,28 @@ export default function CalendarAppPage() {
     );
   }
 
-  const selectedDayEvents = sortEventsByStartTime(events[selectedDateStr]);
+  const eventsForDate = (date: string) => [
+    ...(events[date] ?? []),
+    ...multiDayEvents.filter((event) => event.date < date && event.end_date >= date),
+  ];
+  const selectedDayEvents = sortEventsByStartTime(eventsForDate(selectedDateStr));
 
   const openNewEventModal = (iconKey?: string) => {
     setEventModalIconKey(iconKey);
     setIsEventModalOpen(true);
+  };
+
+  const handleSelectDate = (date: string) => {
+    const [year, month] = date.split('-').map(Number);
+    if (year !== currentDate.getFullYear() || month - 1 !== currentDate.getMonth()) {
+      setCurrentDate(new Date(year, month - 1, 1));
+    }
+    setSelectedDateStr(date);
+    if (eventsForDate(date).length) {
+      dayScheduleDialog.current?.showModal();
+    } else {
+      openNewEventModal();
+    }
   };
 
   return (
@@ -584,6 +618,7 @@ export default function CalendarAppPage() {
         calendars={calendars}
         onSelectCalendar={(cal) => setCurrentCalendar(cal)}
         onOpenCalendarManager={() => setIsCalendarManagerOpen(true)}
+        onOpenSettings={userId ? () => setIsSettingsOpen(true) : undefined}
         userEmail={user?.email}
       />
 
@@ -592,18 +627,13 @@ export default function CalendarAppPage() {
         {/* 左: カレンダー */}
         <div className="journal-main min-w-0">
         <CalendarView
+          weekStartsOn={weekStartsOn}
           currentDate={currentDate}
           selectedDateStr={selectedDateStr}
           events={events}
+          multiDayEvents={multiDayEvents}
           journalDates={journalMonth?.key === journalMonthKey ? journalMonth.dates : undefined}
-          onSelectDate={(date) => {
-            setSelectedDateStr(date);
-            if (events[date]?.length) {
-              dayScheduleDialog.current?.showModal();
-            } else {
-              openNewEventModal();
-            }
-          }}
+          onSelectDate={handleSelectDate}
           onPrevMonth={handlePrevMonth}
           onNextMonth={handleNextMonth}
           onChangeMonth={(year, month) => setCurrentDate(new Date(year, month, 1))}
@@ -625,6 +655,7 @@ export default function CalendarAppPage() {
           dayEvents={selectedDayEvents}
           countdownEvents={Object.values(events).flat().filter((item) => item.countdown_enabled && item.date >= new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date())).sort((a, b) => a.date.localeCompare(b.date))}
           quickIcons={customIcons}
+          onSelectCountdownDate={handleSelectDate}
           onOpenAddModal={openNewEventModal}
           onDeleteEvent={handleDeleteEvent}
           onOpenIconManager={() => setIsIconManagerOpen(true)}
@@ -682,13 +713,7 @@ export default function CalendarAppPage() {
         icons={customIcons}
         onClose={() => { setIsEventModalOpen(false); setEditingEvent(null); setDuplicatingEvent(null); }}
         onSave={duplicatingEvent ? handleSaveDuplicate : handleUpdateEvent}
-        onCreate={(updates) => handleSaveEvent(updates.date, updates.title, updates.icon_key, updates.importance, {
-          start_time: updates.start_time,
-          end_time: updates.end_time,
-          location: updates.location,
-          memo: updates.memo,
-          countdown_enabled: updates.countdown_enabled,
-        })}
+        onCreate={handleSaveEvent}
       />
 
       {/* アイコン管理モーダル */}
@@ -701,16 +726,28 @@ export default function CalendarAppPage() {
         onResetIcons={handleResetIcons}
       />
 
+      {isSettingsOpen && userId && (
+        <PersonalSettingsDialog
+          key={userId}
+          userId={userId}
+          calendars={calendars}
+          profileName={profileName}
+          onProfileNameSaved={setProfileName}
+          weekStartsOn={weekStartsOn}
+          onSaveWeekStart={saveWeekStart}
+          defaultCalendarId={defaultCalendarId}
+          onSaveDefaultCalendar={handleSaveDefaultCalendar}
+          onClose={() => setIsSettingsOpen(false)}
+        />
+      )}
+
       {/* カレンダー管理・共有モーダル */}
       <CalendarManagerModal
         isOpen={isCalendarManagerOpen}
         userId={userId}
         profileName={profileName}
-        onProfileNameSaved={setProfileName}
         calendars={calendars}
         currentCalendar={currentCalendar}
-        defaultCalendarId={defaultCalendarId}
-        onSaveDefaultCalendar={handleSaveDefaultCalendar}
         onClose={() => setIsCalendarManagerOpen(false)}
         onSelectCalendar={(cal) => setCurrentCalendar(cal)}
         onCreateCalendar={handleCreateCalendar}

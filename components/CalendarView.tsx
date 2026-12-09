@@ -6,11 +6,14 @@ import { HandDrawnSvg } from './HandDrawnSvg';
 import Image from 'next/image';
 import { getJapaneseHolidays } from '@/lib/japaneseHolidays';
 import { sortEventsByStartTime } from '@/lib/eventOrder';
+import { getWeekEventBands, isMultiDayEvent, type MultiDayEvent } from '@/lib/eventSpans';
 
 interface CalendarViewProps {
+  weekStartsOn: 0 | 1;
   currentDate: Date;
   selectedDateStr: string;
   events: Record<string, CalendarEvent[]>;
+  multiDayEvents: MultiDayEvent[];
   journalDates?: ReadonlySet<string>;
   onSelectDate: (dateStr: string) => void;
   onPrevMonth: () => void;
@@ -20,9 +23,11 @@ interface CalendarViewProps {
 }
 
 export const CalendarView: React.FC<CalendarViewProps> = ({
+  weekStartsOn,
   currentDate,
   selectedDateStr,
   events,
+  multiDayEvents,
   journalDates,
   onSelectDate,
   onPrevMonth,
@@ -34,8 +39,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const month = currentDate.getMonth();
   const years = Array.from({ length: 201 }, (_, i) => year - 100 + i);
 
-  // 月曜始まりにして、日曜を右端に配置する
-  const firstDay = (new Date(year, month, 1).getDay() + 6) % 7;
+  const firstDay = (new Date(year, month, 1).getDay() - weekStartsOn + 7) % 7;
+  const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+  const orderedWeekdays = [...weekdays.slice(weekStartsOn), ...weekdays.slice(0, weekStartsOn)];
   const lastDate = new Date(year, month + 1, 0).getDate();
   const prevLastDate = new Date(year, month, 0).getDate();
   const nextDayCount = (7 - ((firstDay + lastDate) % 7)) % 7;
@@ -51,20 +57,27 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   }
 
   // 当月の日付
-  const currentMonthDays = [];
-  for (let day = 1; day <= lastDate; day++) {
+  const currentMonthDays = Array.from({ length: lastDate }, (_, index) => {
+    const day = index + 1;
     const dayOfWeek = new Date(year, month, day).getDay();
     const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    currentMonthDays.push({
+    return {
       day,
       dayOfWeek,
       dateKey,
       isToday: isCurrentMonth && realToday.getDate() === day,
       isSelected: dateKey === selectedDateStr,
       holidayName: holidays.get(dateKey),
-      dayEvents: sortEventsByStartTime(events[dateKey]),
-    });
-  }
+      dayEvents: sortEventsByStartTime(events[dateKey]?.filter((event) => !isMultiDayEvent(event))),
+    };
+  });
+
+  const weeks = Array.from({ length: (firstDay + lastDate + nextDayCount) / 7 }, (_, week) => {
+    const start = Math.max(0, week * 7 - firstDay);
+    const end = (week + 1) * 7 - firstDay;
+    const dates = currentMonthDays.slice(start, end).map(({ dateKey }) => dateKey);
+    return getWeekEventBands(multiDayEvents, dates, week === 0 ? firstDay + 1 : 1);
+  });
 
   return (
     <section className="journal-calendar flex min-w-0 flex-col">
@@ -137,17 +150,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       <div className="journal-calendar-grid overflow-hidden rounded-3xl bg-white">
         {/* 曜日ヘッダー */}
         <div className="grid grid-cols-7 border-b border-[#d8d0b4] bg-gradient-to-r from-[#e7ece4] via-[#f1f0e5] to-[#e7ece4] py-1 text-center text-[12.8px] leading-5 font-bold text-[#586b5a]">
-          <div>月</div>
-          <div>火</div>
-          <div>水</div>
-          <div>木</div>
-          <div>金</div>
-          <div className="text-[#b77c71]">土</div>
-          <div className="text-sun">日</div>
+          {orderedWeekdays.map((day) => (
+            <div key={day} className={day === '日' ? 'text-sun' : day === '土' ? 'text-[#b77c71]' : undefined}>
+              {day}
+            </div>
+          ))}
         </div>
 
         {/* 日付グリッド */}
-        <div className="grid grid-cols-7">
+        <div className="relative grid grid-cols-7">
           {/* 前月セル */}
           {prevDays.map((prevDay, i) => (
             <div
@@ -161,6 +172,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           {/* 当月セル */}
           {currentMonthDays.map((item, idx) => {
             const isRightEdge = (prevDays.length + idx + 1) % 7 === 0;
+            const { laneCount } = weeks[Math.floor((firstDay + idx) / 7)];
             const hasJournal = journalDates?.has(item.dateKey);
             const visibleEvents = item.dayEvents.slice(0, 3);
 
@@ -208,6 +220,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   )}
                 </div>
 
+                {laneCount > 0 && <div aria-hidden="true" style={{ height: laneCount * 18 }} className="shrink-0" />}
+
                 {item.holidayName && (
                   <div className="truncate px-0.5 text-[9px] font-bold leading-tight text-sun md:text-[10px]" title={item.holidayName}>
                     {item.holidayName}
@@ -250,7 +264,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             );
           })}
 
-          {/* 翌月セル: 最終週を日曜まで埋める */}
+          {/* 翌月セル: 最終週の残りを埋める */}
           {Array.from({ length: nextDayCount }, (_, i) => i + 1).map((nextDay, i) => (
             <div
               key={`next-${i}`}
@@ -261,6 +275,26 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <span className="journal-date-number inline-block tabular-nums text-[16px] font-bold text-text-light">{nextDay}</span>
             </div>
           ))}
+
+          {weeks.flatMap(({ bands }, week) => bands.map(({ event, lane, startColumn, endColumn, visibleStart, visibleEnd }) => (
+            <button
+              key={`${week}-${event.id}`}
+              type="button"
+              onClick={() => onSelectDate(visibleStart)}
+              aria-label={`${event.title || '予定'}、${event.date}から${event.end_date}までの詳細を表示`}
+              title={`${event.title || '予定'}（${event.date}〜${event.end_date}）`}
+              style={{ gridRow: `${week + 1} / ${week + 2}`, gridColumn: `${startColumn} / ${endColumn + 1}`, marginTop: lane * 18 }}
+              className={`journal-event-band absolute inset-x-0.5 z-10 h-4 truncate px-1 text-left text-[11px] font-bold leading-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#944e52] ${
+                event.date === visibleStart ? 'rounded-l' : ''
+              } ${
+                event.end_date === visibleEnd ? 'rounded-r' : ''
+              } ${
+                event.importance === 'important' ? 'bg-[#944e52] text-white' : 'bg-[#e4a494] text-[#512831]'
+              }`}
+            >
+              {event.title || '予定'}
+            </button>
+          )))}
         </div>
       </div>
       </div>

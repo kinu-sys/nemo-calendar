@@ -135,9 +135,12 @@ function JournalPage({ userId, authorName, date, calendar, calendars, onSaved, d
         <time dateTime={date}>{dateFormat.format(new Date(date))}</time>
         {!loadFailed && (
           <div className="daily-journal-actions">
-            <span id="daily-journal-count" className={tooLong ? 'text-red-800' : undefined}>
-              {length} / {MAX_LENGTH}文字{tooLong && '（上限を超えています）'}
-            </span>
+            <div className="daily-journal-feedback">
+              <p className="daily-journal-status" role="status">{message || (saved && draft.calendarId !== saved.calendarId ? '公開範囲は保存すると反映されます' : '')}</p>
+              <span id="daily-journal-count" className={tooLong ? 'text-red-800' : undefined}>
+                {length} / {MAX_LENGTH}文字{tooLong && '（上限を超えています）'}
+              </span>
+            </div>
             <button type="submit" form="daily-journal-form" className="daily-journal-save" disabled={!canSave}>
               {saving ? '保存中…' : '日記を保存'}
             </button>
@@ -155,7 +158,6 @@ function JournalPage({ userId, authorName, date, calendar, calendars, onSaved, d
         </div>
       ) : (
         <form id="daily-journal-form" onSubmit={save} aria-busy={saved === null || saving}>
-          <p className="daily-journal-status" role="status">{message || (saved && draft.calendarId !== saved.calendarId ? '公開範囲は保存すると反映されます' : '')}</p>
           <div className="daily-journal-paper flex items-start">
             <label htmlFor="daily-journal-body" className="max-w-[40%] break-words font-bold">
               {authorName}<span aria-hidden="true" className="whitespace-pre">{'： '}</span><span className="sr-only">の日記の本文</span>
@@ -184,7 +186,7 @@ function JournalPage({ userId, authorName, date, calendar, calendars, onSaved, d
         {draft.calendarId ? <Users size={14} aria-hidden="true" /> : <LockKeyhole size={14} aria-hidden="true" />}
         <span className="shrink-0">公開範囲</span>
         <select
-          className="min-w-0 max-w-full truncate rounded-md border border-card-border bg-white px-1 py-1"
+          className="min-h-6 min-w-0 max-w-full truncate rounded-md border border-card-border bg-white px-1 py-0 leading-4"
           disabled={saved === null || saving}
           value={draft.calendarId ?? ''}
           onChange={(event) => changeVisibility(event.target.value || null)}

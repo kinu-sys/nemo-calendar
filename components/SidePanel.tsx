@@ -9,6 +9,7 @@ interface SidePanelProps {
   selectedDateStr: string;
   dayEvents: CalendarEvent[];
   countdownEvents: CalendarEvent[];
+  onSelectCountdownDate: (date: string) => void;
   quickIcons: IconItem[];
   onOpenAddModal: (iconKey?: string) => void;
   onDeleteEvent: (eventId: string) => void;
@@ -21,6 +22,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   selectedDateStr,
   dayEvents,
   countdownEvents,
+  onSelectCountdownDate,
   quickIcons,
   onOpenAddModal,
   onDeleteEvent,
@@ -79,22 +81,36 @@ export const SidePanel: React.FC<SidePanelProps> = ({
       <div className="journal-countdown rounded-3xl border border-card-border bg-white p-3 shadow-soft">
         <div className="mb-2 flex items-center gap-1 text-xs font-bold text-text-muted">
           <CalendarDays className="h-3.5 w-3.5 text-pink-accent" />
-          <span>カウントダウン</span>
+          <span id="countdown-heading">カウントダウン</span>
         </div>
-        {countdownEvents.length === 0 ? <p className="py-2 text-center text-[11px] text-text-light">設定した予定はありません</p> : (
-          <div className="space-y-1">
-            {countdownEvents.map((event) => {
+        <div
+          className="journal-countdown-list"
+          role="region"
+          aria-labelledby="countdown-heading"
+          tabIndex={countdownEvents.length > 5 ? 0 : undefined}
+        >
+          {countdownEvents.length === 0 ? (
+            <p className="self-center text-center text-[11px] text-text-light">設定した予定はありません</p>
+          ) : (
+            countdownEvents.map((event) => {
               const days = daysUntil(event.date);
-              return <div key={event.id} className="flex items-center justify-between gap-2 rounded-xl border border-pink-border bg-[#fffaf9] px-2 py-1.5">
-                <div className="flex min-w-0 items-center gap-1.5">
+              return <button
+                key={event.id}
+                type="button"
+                onClick={() => onSelectCountdownDate(event.date)}
+                aria-label={`${event.title}、${event.date}の予定を表示（あと${days}日）`}
+                aria-haspopup="dialog"
+                className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-pink-border bg-[#fffaf9] px-2 py-1.5 text-left hover:bg-pink-soft focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#a94f45]"
+              >
+                <span className="flex min-w-0 items-center gap-1.5">
                   {event.icon_key && <HandDrawnSvg iconKey={event.icon_key} className="h-5 w-5 shrink-0" />}
                   <span className="min-w-0 truncate text-xs text-text-main">{event.title}</span>
-                </div>
+                </span>
                 <span className="shrink-0 text-xs font-bold text-pink-accent">{days === 0 ? 'あと0日' : `あと${days}日`}</span>
-              </div>;
-            })}
-          </div>
-        )}
+              </button>;
+            })
+          )}
+        </div>
       </div>
 
     </aside>
@@ -150,6 +166,7 @@ export const DaySchedule: React.FC<Pick<SidePanelProps,
                   {ev.icon_key ? <HandDrawnSvg iconKey={ev.icon_key} className="h-9 w-9 flex-shrink-0" /> : <CalendarDays className="h-6 w-6 flex-shrink-0 text-pink-accent" />}
                   <div className="min-w-0 flex-1">
                     <div className="whitespace-pre-wrap [overflow-wrap:anywhere] text-[13px] font-bold text-text-main">{ev.title}</div>
+                    {ev.end_date && ev.end_date > ev.date && <div className="mt-0.5 text-text-muted">{ev.date} 〜 {ev.end_date}</div>}
                     <div className="mt-0.5 text-text-muted">{ev.start_time ? `${ev.start_time.slice(0, 5)}${ev.end_time ? `〜${ev.end_time.slice(0, 5)}` : '〜'}` : '時間未設定'}</div>
                     {ev.location && (
                       <div className="mt-0.5 flex gap-1.5 text-text-muted">

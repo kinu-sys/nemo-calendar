@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CalendarEvent, IconItem } from '@/types/database';
 import { HandDrawnSvg } from './HandDrawnSvg';
 import { X } from 'lucide-react';
@@ -17,10 +17,12 @@ interface EventEditModalProps {
   onCreate?: (updates: EventUpdates) => Promise<void>;
 }
 
-type EventUpdates = Pick<CalendarEvent, 'date' | 'title' | 'icon_key' | 'start_time' | 'end_time' | 'location' | 'memo' | 'importance' | 'countdown_enabled'>;
+export type EventUpdates = Pick<CalendarEvent, 'date' | 'end_date' | 'title' | 'icon_key' | 'start_time' | 'end_time' | 'location' | 'memo' | 'importance' | 'countdown_enabled'>;
 
 export const EventEditModal: React.FC<EventEditModalProps> = ({ event, isOpen = false, initialDate = '', initialIconKey, isDuplicate = false, icons, onClose, onSave, onCreate }) => {
   const [date, setDate] = useState('');
+  const [hasEndDate, setHasEndDate] = useState(false);
+  const [endDate, setEndDate] = useState('');
   const [title, setTitle] = useState('');
   const [iconKey, setIconKey] = useState('cat');
   const [startTime, setStartTime] = useState('');
@@ -28,6 +30,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({ event, isOpen = 
   const [endTime, setEndTime] = useState('');
   const [location, setLocation] = useState('');
   const [memo, setMemo] = useState('');
+  const memoRef = useRef<HTMLTextAreaElement>(null);
   const [importance, setImportance] = useState<CalendarEvent['importance']>('normal');
   const [countdownEnabled, setCountdownEnabled] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -35,6 +38,8 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({ event, isOpen = 
   useEffect(() => {
     if (event) {
       setDate(event.date);
+      setHasEndDate(Boolean(event.end_date));
+      setEndDate(event.end_date ?? '');
       setTitle(event.title);
       setIconKey(event.icon_key);
       setStartTime(event.start_time?.slice(0, 5) ?? '');
@@ -46,6 +51,8 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({ event, isOpen = 
       setCountdownEnabled(event.countdown_enabled ?? false);
     } else if (isOpen) {
       setDate(initialDate);
+      setHasEndDate(false);
+      setEndDate('');
       setTitle('');
       setIconKey(initialIconKey || icons[0]?.key || 'cat');
       setStartTime('');
@@ -59,13 +66,42 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({ event, isOpen = 
     }
   }, [event, isOpen, initialDate, initialIconKey, icons]);
 
-  if (!event && !isOpen) return null;
+  const showModal = Boolean(event) || isOpen;
+
+  useLayoutEffect(() => {
+    const textarea = memoRef.current;
+    if (!textarea) return;
+
+    const resizeMemo = () => {
+      const scrollTop = textarea.scrollTop;
+      textarea.style.height = 'auto';
+      const borderHeight = textarea.offsetHeight - textarea.clientHeight;
+      textarea.style.height = `${textarea.scrollHeight + borderHeight}px`;
+      textarea.scrollTop = scrollTop;
+    };
+
+    resizeMemo();
+    let width = textarea.offsetWidth;
+    const observer = new ResizeObserver(() => {
+      if (textarea.offsetWidth === width) return;
+      width = textarea.offsetWidth;
+      resizeMemo();
+    });
+    observer.observe(textarea);
+    return () => observer.disconnect();
+  }, [memo, showModal]);
+
+  if (!showModal) return null;
+
+  const invalidEndDate = hasEndDate && Boolean(endDate && endDate < date);
 
   const handleSave = async () => {
+    if (!date || invalidEndDate) return;
     setSaving(true);
     try {
       const updates: EventUpdates = {
         date,
+        end_date: hasEndDate && endDate > date ? endDate : null,
         title: title.trim() || '予定',
         icon_key: iconKey,
         start_time: startTime || null,
@@ -99,8 +135,24 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({ event, isOpen = 
           <input id="edit-event-title" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full rounded-xl border border-card-border bg-bg-soft px-3 py-2 text-sm outline-none focus:border-pink-accent" />
         </div>
         <div className="mb-2.5 grid grid-cols-[4.25rem_minmax(0,1fr)] items-center gap-2">
-          <label htmlFor="edit-event-date" className="text-xs font-bold text-text-muted">日付</label>
+          <label htmlFor="edit-event-date" className="text-xs font-bold text-text-muted">開始日</label>
           <input id="edit-event-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} className="w-full rounded-xl border border-card-border bg-bg-soft px-3 py-2 text-sm font-normal text-text-main outline-none focus:border-pink-accent" />
+        </div>
+        <div className="mb-2.5 grid grid-cols-[4.25rem_minmax(0,1fr)] items-center gap-2">
+          <label className="flex items-center gap-1 text-xs font-bold text-text-muted">
+            <input
+              type="checkbox"
+              checked={hasEndDate}
+              onChange={(e) => {
+                setHasEndDate(e.target.checked);
+                if (!e.target.checked) setEndDate('');
+              }}
+              className="accent-pink-500"
+            />
+            終了日
+          </label>
+          <input aria-label="終了日" type="date" disabled={!hasEndDate} min={date || undefined} value={endDate} onChange={(e) => setEndDate(e.target.value)} aria-invalid={invalidEndDate} aria-describedby={invalidEndDate ? 'edit-event-date-error' : undefined} className="w-full rounded-xl border border-card-border bg-bg-soft px-3 py-2 text-sm font-normal text-text-main outline-none focus:border-pink-accent disabled:cursor-not-allowed disabled:opacity-40" />
+          {invalidEndDate && <p id="edit-event-date-error" className="col-start-2 text-xs text-sun">終了日は開始日以降を選んでください。</p>}
         </div>
 
         <div className="mb-2.5 grid grid-cols-[4.25rem_minmax(0,1fr)] items-start gap-2">
@@ -133,9 +185,17 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({ event, isOpen = 
         </div>
         <div className="mb-2.5 grid grid-cols-[4.25rem_minmax(0,1fr)] items-start gap-2">
           <label htmlFor="edit-event-memo" className="pt-2 text-xs font-bold text-text-muted">メモ</label>
-          <textarea id="edit-event-memo" value={memo} onChange={(e) => setMemo(e.target.value)} rows={2} placeholder="予定のメモ" className="w-full resize-y rounded-xl border border-card-border bg-bg-soft px-3 py-2 text-sm font-normal text-text-main outline-none focus:border-pink-accent" />
+          <textarea
+            ref={memoRef}
+            id="edit-event-memo"
+            value={memo}
+            onChange={(e) => setMemo(e.target.value)}
+            rows={2}
+            placeholder="予定のメモ"
+            className="max-h-[calc(6.25rem+1rem+2px)] w-full resize-none overflow-y-auto rounded-xl border border-card-border bg-bg-soft px-3 py-2 text-sm font-normal leading-5 text-text-main outline-none focus:border-pink-accent"
+          />
         </div>
-        <div className="mt-3 flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded-xl bg-[#f2e7e4] px-4 py-2 text-xs font-bold text-text-muted">キャンセル</button><button type="button" disabled={saving || !date} onClick={handleSave} className="rounded-xl bg-pink-accent px-5 py-2 text-xs font-bold text-white disabled:opacity-50">{saving ? '保存中...' : '保存'}</button></div>
+        <div className="mt-3 flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded-xl bg-[#f2e7e4] px-4 py-2 text-xs font-bold text-text-muted">キャンセル</button><button type="button" disabled={saving || !date || invalidEndDate} onClick={handleSave} className="rounded-xl bg-pink-accent px-5 py-2 text-xs font-bold text-white disabled:opacity-50">{saving ? '保存中...' : '保存'}</button></div>
       </div>
     </div>
   );

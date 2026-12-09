@@ -27,6 +27,7 @@ export interface CalendarEvent {
   id: string;
   calendar_id: string;
   date: string; // 'YYYY-MM-DD'
+  end_date: string | null;
   title: string;
   icon_key: string;
   start_time: string | null;

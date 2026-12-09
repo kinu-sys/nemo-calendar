@@ -3,7 +3,7 @@
 import React from 'react';
 import { Calendar } from '@/types/database';
 import Image from 'next/image';
-import { Users, LogOut } from 'lucide-react';
+import { Users, Settings, LogOut } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { calendarLabel } from '@/lib/calendarLabels';
 import { useRouter } from 'next/navigation';
@@ -13,6 +13,7 @@ interface HeaderProps {
   calendars: Calendar[];
   onSelectCalendar: (cal: Calendar) => void;
   onOpenCalendarManager: () => void;
+  onOpenSettings?: () => void;
   userEmail?: string | null;
 }
 
@@ -21,6 +22,7 @@ export const Header: React.FC<HeaderProps> = ({
   calendars,
   onSelectCalendar,
   onOpenCalendarManager,
+  onOpenSettings,
   userEmail,
 }) => {
   const supabase = createClient();
@@ -85,11 +87,11 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* アクションボタン群 */}
-      <div className="journal-actions flex items-center flex-wrap gap-2 justify-end">
+      <div className="journal-actions flex items-center flex-wrap justify-end">
         {currentCalendar && (
           <button
             onClick={onOpenCalendarManager}
-            className="bg-white hover:bg-pink-soft border border-card-border hover:border-pink-border text-text-main hover:text-pink-accent px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-subtle flex items-center gap-1.5"
+            className="bg-white hover:bg-pink-soft border border-card-border hover:border-pink-border text-text-main hover:text-pink-accent rounded-full text-xs font-bold transition-all shadow-subtle flex items-center"
             title="カレンダーの参加者を確認"
           >
             <Users className="w-3.5 h-3.5 text-pink-accent" />
@@ -97,9 +99,21 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         )}
 
+        {onOpenSettings && (
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            aria-haspopup="dialog"
+            className="bg-white hover:bg-pink-soft border border-card-border hover:border-pink-border text-text-main hover:text-pink-accent rounded-full text-xs font-bold transition-all shadow-subtle flex items-center"
+          >
+            <Settings className="w-3.5 h-3.5 text-pink-accent" aria-hidden="true" />
+            <span>設定</span>
+          </button>
+        )}
+
         <button
           onClick={handleLogout}
-          className="journal-logout bg-white hover:bg-red-50 border border-card-border hover:border-red-200 text-text-muted hover:text-red-500 px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-subtle flex items-center gap-1"
+          className="journal-logout bg-white hover:bg-red-50 border border-card-border hover:border-red-200 text-text-muted hover:text-red-500 rounded-full text-xs font-bold transition-all shadow-subtle flex items-center"
           aria-label="ログアウト"
           title={`ログイン中: ${userEmail || ''}`}
         >

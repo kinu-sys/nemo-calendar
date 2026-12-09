@@ -131,8 +131,8 @@ body {
 .journal-banner { position: absolute; z-index: 2; left: var(--banner-left); top: var(--banner-top); width: var(--banner-art-width); height: auto; }
 .journal-books { width: 190px; height: auto; min-width: 0; flex-shrink: 1; }
 .journal-curtain { position: absolute; z-index: 1; top: -20px; right: -24px; width: var(--curtain-width); height: auto; }
-.journal-actions { position: absolute; top: 0; right: 0; z-index: 1; }
-.journal-actions button { background-color: #fffdf8f5; border-color: #d9bea0; color: #6b4e37; }
+.journal-actions { position: absolute; top: 0; right: 0; z-index: 1; gap: 5px; }
+.journal-actions > button { padding: 3px 8px; gap: 4px; background-color: #fffdf8f5; border-color: #d9bea0; color: #6b4e37; }
 .journal-content {
   position: relative;
   container-type: inline-size;
@@ -161,7 +161,11 @@ body {
 }
 .journal-calendar-grid { border: 0; border-radius: 25px; box-shadow: none; }
 .journal-calendar-grid > .grid:last-child > div { min-width: 0; min-height: 64px; }
-.journal-calendar-grid > .grid:last-child > div:nth-last-child(-n + 7) { border-bottom: 0; }
+.journal-calendar-grid > .grid:last-child > div:nth-last-of-type(-n + 7) {
+  border-bottom: 0;
+  padding-block-end: 6px;
+}
+.journal-event-band { top: 30px; }
 
 .daily-journal {
   position: relative;
@@ -231,19 +235,25 @@ body {
 }
 .daily-journal-paper textarea::placeholder { color: #786654; }
 .daily-journal-actions { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px 8px; min-width: 0; font-size: 10px; }
-.daily-journal-actions span { white-space: normal; text-align: end; }
+.daily-journal-feedback {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
 .daily-journal-status {
   position: relative;
-  min-width: 0;
-  margin-inline-start: clamp(76px, 10.4vw, 104px);
-  margin-bottom: 2px;
-  font-size: 10px;
 }
-.daily-journal-status:empty { display: none; }
+.daily-journal-status:not(:empty) {
+  padding-inline-start: 16px;
+  margin-inline-end: 12px;
+}
 .daily-journal-status:not(:empty)::before {
   content: "";
   position: absolute;
-  inset-inline-start: -16px;
+  inset-inline-start: 0;
   inset-block-start: 1px;
   width: 12px;
   height: 12px;
@@ -254,6 +264,17 @@ body {
 .daily-journal-save:disabled { border-color: #d7cebb; background: #eee8da; color: #6d6252; }
 .daily-journal-paper:focus-within,
 .daily-journal-save:focus-visible { outline: 2px solid #536b58; outline-offset: 2px; }
+
+.journal-countdown-list {
+  --countdown-row-height: 2.125rem;
+  --countdown-row-gap: 0.25rem;
+  display: grid;
+  grid-auto-rows: var(--countdown-row-height);
+  gap: var(--countdown-row-gap);
+  min-height: var(--countdown-row-height);
+  max-height: calc(5 * var(--countdown-row-height) + 4 * var(--countdown-row-gap));
+  overflow-y: auto;
+}
 
 .journal-sidebar {
   /* Start the cards 12px below the calendar frame, allowing curtain overlap. */
@@ -351,7 +372,8 @@ body {
   }
   .journal-calendar-grid > .grid:last-child > div { padding: 0; }
   .journal-calendar-grid > .grid:first-child > div:first-child,
-  .journal-calendar-grid > .grid:last-child > div:nth-child(7n + 1) { padding-left: 4px; }
+  .journal-calendar-grid > .grid:last-child > div:nth-of-type(7n + 1) { padding-left: 4px; }
+  .journal-event-band { top: 18px; }
   .journal-date-header { justify-content: flex-start; }
   .journal-date-button { width: 18px; height: 18px; min-width: 18px; min-height: 18px; }
   .journal-date-icon { container-type: inline-size; }
@@ -412,11 +434,11 @@ body {
     right: calc(4px - var(--journal-side-padding));
     z-index: 3;
     flex-wrap: nowrap;
-    gap: 4px;
+    gap: 3px;
   }
-  .journal-actions > button:not(.journal-logout) { padding: 3px 6px; gap: 4px; }
+  .journal-actions > button { padding: 2px 5px; gap: 3px; }
   .journal-actions > button:not(.journal-logout) > span { font-size: 11px; }
-  .journal-actions > .journal-logout { padding: 5px; }
+  .journal-actions > .journal-logout { padding: 4px; }
   .journal-logout > span { display: none; }
   .journal-actions button > svg { width: 10px; height: 10px; }
   .journal-month-nav {
