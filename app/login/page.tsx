@@ -149,9 +149,8 @@ export default function LoginPage() {
   return (
     <main className={styles.page}>
       <div className={styles.spread}>
-        <div className={styles.illustration} aria-hidden="true" />
         <section className={styles.panel} aria-labelledby="login-heading">
-          <header className="mb-5 text-center">
+          <header className={`${styles.brand} mb-5 text-center`}>
             <h1>
               <Image
                 src="/branding/nemo-calendar-rose.png"
@@ -326,6 +325,14 @@ export default function LoginPage() {
             プライバシーポリシー
           </a>
 
+          <Image
+            src="/decorations/books-and-herbs-final.png"
+            alt=""
+            width={1774}
+            height={887}
+            sizes="163px"
+            className="mx-auto mt-6 block h-auto w-[163px] max-w-full"
+          />
         </section>
       </div>
     </main>
