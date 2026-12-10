@@ -9,6 +9,7 @@ import { Eye, EyeOff } from 'lucide-react';
 
 export default function LoginPage() {
   const [isSignUp, setIsSignUp] = useState(false);
+  const [isReset, setIsReset] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -21,13 +22,42 @@ export default function LoginPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('error') === 'auth-failed') {
+    if (params.get('error') === 'reset-failed') {
+      setIsReset(true);
+      setErrorMsg('再設定リンクを確認できませんでした。メールを送り直し、送信を依頼したブラウザーで最新のリンクを開いてください。');
+    } else if (params.get('error') === 'auth-failed') {
       const reason = params.get('reason');
       setErrorMsg(
         `Googleの承認後、Calendarへのログイン完了に失敗しました。${reason ? `詳細: ${reason}` : 'もう一度お試しください。'}`
       );
     }
   }, []);
+
+  const toggleReset = () => {
+    setIsReset(!isReset);
+    setPassword('');
+    setShowPassword(false);
+    setErrorMsg(null);
+    setMessage(null);
+  };
+
+  const handleReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setErrorMsg(null);
+    setMessage(null);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/auth/callback?next=/auth/reset-password`,
+      });
+      if (error) throw error;
+      setMessage('登録済みのアドレスには再設定メールが届きます。届かない場合は迷惑メールフォルダーも確認してください。');
+    } catch {
+      setErrorMsg('再設定メールの送信を受け付けられませんでした。しばらく待ってからもう一度お試しください。');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -131,6 +161,15 @@ export default function LoginPage() {
         </div>
 
         {/* タブ切り替え */}
+        {isReset ? (
+          <div className="mb-6">
+            <h2 className="text-base font-bold">パスワードを再設定</h2>
+            <p className="mt-2 text-sm">
+              登録したメールアドレスを入力し、届いたリンクをこのブラウザーで開いてください。
+            </p>
+            <p className="mt-2 text-xs">Googleで登録した方は「Googleでログイン / 登録」をお使いください。</p>
+          </div>
+        ) : (
         <div className="flex border-b border-[#f2e3df] mb-6">
           <button
             type="button"
@@ -161,6 +200,7 @@ export default function LoginPage() {
             新規アカウント作成
           </button>
         </div>
+        )}
 
         {errorMsg && (
           <div role="alert" aria-live="polite" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600 font-medium">
@@ -169,13 +209,13 @@ export default function LoginPage() {
         )}
 
         {message && (
-          <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-700 font-medium">
+          <div role="status" className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-700 font-medium">
             {message}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {isSignUp && (
+        <form onSubmit={isReset ? handleReset : handleSubmit} className="space-y-4">
+          {!isReset && isSignUp && (
             <div>
               <label className="block text-xs font-bold text-[#5c4d49] mb-1.5">
                 お名前（ニックネーム）
@@ -192,11 +232,13 @@ export default function LoginPage() {
           )}
 
           <div>
-            <label className="block text-xs font-bold text-[#5c4d49] mb-1.5">
+            <label htmlFor="login-email" className="block text-xs font-bold text-[#5c4d49] mb-1.5">
               メールアドレス
             </label>
             <input
+              id="login-email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -205,7 +247,7 @@ export default function LoginPage() {
             />
           </div>
 
-          <div>
+          {!isReset && <div>
             <label className="block text-xs font-bold text-[#5c4d49] mb-1.5">
               パスワード
             </label>
@@ -229,16 +271,27 @@ export default function LoginPage() {
                 {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
               </button>
             </div>
-          </div>
+          </div>}
+
+          {!isReset && !isSignUp && (
+            <button type="button" disabled={loading} onClick={toggleReset} className="text-sm font-medium underline">
+              パスワードを忘れた方
+            </button>
+          )}
 
           <button
             type="submit"
             disabled={loading}
             className="w-full py-3 bg-[#e89587] hover:bg-[#dc8475] active:scale-[0.99] text-white font-bold rounded-xl text-sm shadow-pink transition-all disabled:opacity-60 disabled:cursor-wait mt-2"
           >
-            {loading ? '処理中...' : isSignUp ? '登録して始める' : 'ログイン'}
+            {loading ? '処理中...' : isReset ? '再設定メールを送る' : isSignUp ? '登録して始める' : 'ログイン'}
           </button>
-          {loading && (
+          {isReset && (
+            <button type="button" disabled={loading} onClick={toggleReset} className="block mx-auto text-sm font-medium underline">
+              ログインに戻る
+            </button>
+          )}
+          {loading && !isReset && (
             <p role="status" aria-live="polite" className="text-center text-xs text-[#9e8e8a]">
               Supabaseに接続しています。15秒以内に応答がない場合はエラーを表示します。
             </p>
