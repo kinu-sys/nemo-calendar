@@ -3,9 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
-import { HandDrawnSvg } from '@/components/HandDrawnSvg';
 import Image from 'next/image';
 import { Eye, EyeOff } from 'lucide-react';
+import styles from './login.module.css';
+
+const fieldClass = 'w-full rounded-lg border border-[#d9c5a6] bg-[#fffdf7] px-3.5 py-2.5 text-sm outline-none placeholder:text-[#7d6b61] focus:border-[#8b474f] focus:ring-2 focus:ring-[#8b474f]/25';
 
 export default function LoginPage() {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -145,196 +147,187 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[80vh] px-4">
-      <div className="w-full max-w-md bg-white rounded-3xl border border-[#f2e3df] shadow-soft p-8 text-[#5c4d49]">
-        {/* ロゴ */}
-        <div className="flex flex-col items-center mb-6">
-          <div className="w-16 h-16 bg-[#faf4f2] border border-[#f2e3df] rounded-full flex items-center justify-center shadow-subtle mb-3">
-            <HandDrawnSvg iconKey="cat" className="w-10 h-10" />
-          </div>
-          <h1 className="text-2xl font-bold font-quicksand text-[#e89587] tracking-wider">
-            Nemo Calendar
-          </h1>
-          <p className="text-xs text-[#9e8e8a] mt-1 font-medium">
-            みんなで使える、やさしい共有カレンダー
-          </p>
-        </div>
-
-        {/* タブ切り替え */}
-        {isReset ? (
-          <div className="mb-6">
-            <h2 className="text-base font-bold">パスワードを再設定</h2>
-            <p className="mt-2 text-sm">
-              登録したメールアドレスを入力し、届いたリンクをこのブラウザーで開いてください。
+    <main className={styles.page}>
+      <div className={styles.spread}>
+        <div className={styles.illustration} aria-hidden="true" />
+        <section className={styles.panel} aria-labelledby="login-heading">
+          <header className="mb-5 text-center">
+            <h1>
+              <Image
+                src="/branding/nemo-calendar-rose.png"
+                alt="Nemo Calendar"
+                width={300}
+                height={100}
+                priority
+                className="mx-auto h-auto w-[250px] max-w-full"
+              />
+            </h1>
+            <p className="mt-1 text-xs font-medium text-[#735d50]">
+              みんなで使える、やさしい共有カレンダー
             </p>
-            <p className="mt-2 text-xs">Googleで登録した方は「Googleでログイン / 登録」をお使いください。</p>
-          </div>
-        ) : (
-        <div className="flex border-b border-[#f2e3df] mb-6">
-          <button
-            type="button"
-            className={`flex-1 py-2 text-sm font-bold text-center border-b-2 transition-all ${
-              !isSignUp
-                ? 'border-[#e89587] text-[#e89587]'
-                : 'border-transparent text-[#9e8e8a] hover:text-[#5c4d49]'
-            }`}
-            onClick={() => {
-              setIsSignUp(false);
-              setErrorMsg(null);
-            }}
-          >
-            ログイン
-          </button>
-          <button
-            type="button"
-            className={`flex-1 py-2 text-sm font-bold text-center border-b-2 transition-all ${
-              isSignUp
-                ? 'border-[#e89587] text-[#e89587]'
-                : 'border-transparent text-[#9e8e8a] hover:text-[#5c4d49]'
-            }`}
-            onClick={() => {
-              setIsSignUp(true);
-              setErrorMsg(null);
-            }}
-          >
-            新規アカウント作成
-          </button>
-        </div>
-        )}
+          </header>
 
-        {errorMsg && (
-          <div role="alert" aria-live="polite" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600 font-medium">
-            {errorMsg}
-          </div>
-        )}
+          {isReset ? (
+            <div className="mb-6">
+              <h2 id="login-heading" className={styles.heading}>パスワードを再設定</h2>
+              <p className="mt-2 text-sm">
+                登録したメールアドレスを入力し、届いたリンクをこのブラウザーで開いてください。
+              </p>
+              <p className="mt-2 text-xs">Googleで登録した方は「Googleでログイン / 登録」をお使いください。</p>
+            </div>
+          ) : (
+            <h2 id="login-heading" className={`${styles.heading} mb-6`}>
+              {isSignUp ? '新規アカウント作成' : 'ログイン'}
+            </h2>
+          )}
 
-        {message && (
-          <div role="status" className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-700 font-medium">
-            {message}
-          </div>
-        )}
+          {errorMsg && (
+            <div role="alert" aria-live="polite" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600 font-medium">
+              {errorMsg}
+            </div>
+          )}
 
-        <form onSubmit={isReset ? handleReset : handleSubmit} className="space-y-4">
-          {!isReset && isSignUp && (
+          {message && (
+            <div role="status" className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-700 font-medium">
+              {message}
+            </div>
+          )}
+
+          <form onSubmit={isReset ? handleReset : handleSubmit} className="space-y-4">
+            {!isReset && isSignUp && (
+              <div>
+                <label htmlFor="login-name" className="block text-xs font-bold mb-1.5">
+                  お名前（ニックネーム）
+                </label>
+                <input
+                  id="login-name"
+                  type="text"
+                  required
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="例: みかん、田中"
+                  className={fieldClass}
+                />
+              </div>
+            )}
+
             <div>
-              <label className="block text-xs font-bold text-[#5c4d49] mb-1.5">
-                お名前（ニックネーム）
+              <label htmlFor="login-email" className="block text-xs font-bold text-[#5c4d49] mb-1.5">
+                メールアドレス
               </label>
               <input
-                type="text"
+                id="login-email"
+                type="email"
+                autoComplete="email"
                 required
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="例: みかん、田中"
-                className="w-full px-3.5 py-2.5 bg-[#faf4f2] border border-[#f2e3df] rounded-xl text-sm outline-none focus:border-[#e89587] focus:bg-white focus:ring-2 focus:ring-[#e89587]/20 transition-all"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className={fieldClass}
               />
             </div>
-          )}
 
-          <div>
-            <label htmlFor="login-email" className="block text-xs font-bold text-[#5c4d49] mb-1.5">
-              メールアドレス
-            </label>
-            <input
-              id="login-email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="w-full px-3.5 py-2.5 bg-[#faf4f2] border border-[#f2e3df] rounded-xl text-sm outline-none focus:border-[#e89587] focus:bg-white focus:ring-2 focus:ring-[#e89587]/20 transition-all"
-            />
-          </div>
+            {!isReset && <div>
+              <label htmlFor="login-password" className="block text-xs font-bold mb-1.5">
+                パスワード
+              </label>
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="6文字以上のパスワード"
+                  className={`${fieldClass} pr-11`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? 'パスワードを隠す' : 'パスワードを表示'}
+                  aria-pressed={showPassword}
+                  className="absolute inset-y-0 right-0 flex items-center rounded-r-lg px-3 text-[#735d50] hover:text-[#71363f]"
+                >
+                  {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                </button>
+              </div>
+            </div>}
 
-          {!isReset && <div>
-            <label className="block text-xs font-bold text-[#5c4d49] mb-1.5">
-              パスワード
-            </label>
-            <div className="relative">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="6文字以上のパスワード"
-                className="w-full px-3.5 py-2.5 pr-11 bg-[#faf4f2] border border-[#f2e3df] rounded-xl text-sm outline-none focus:border-[#e89587] focus:bg-white focus:ring-2 focus:ring-[#e89587]/20 transition-all"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((visible) => !visible)}
-                aria-label={showPassword ? 'パスワードを隠す' : 'パスワードを表示'}
-                aria-pressed={showPassword}
-                className="absolute inset-y-0 right-0 flex items-center px-3 text-[#9e8e8a] hover:text-[#5c4d49]"
-              >
-                {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+            {!isReset && !isSignUp && (
+              <div className="flex flex-col items-center gap-2 text-center text-[#4c654d]">
+                <button type="button" disabled={loading} onClick={toggleReset} className="text-[13px]/5 font-medium underline">
+                  パスワードを忘れた方
+                </button>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    setIsSignUp(true);
+                    setErrorMsg(null);
+                    setMessage(null);
+                  }}
+                  className="text-[13px]/5 font-medium underline"
+                >
+                  初めての方はアカウント作成
+                </button>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-lg border border-[#71363f] bg-[#843f49] px-3 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#71363f] disabled:cursor-wait disabled:opacity-60"
+            >
+              {loading ? '処理中...' : isReset ? '再設定メールを送る' : isSignUp ? '登録して始める' : 'ログイン'}
+            </button>
+            {(isReset || isSignUp) && (
+              <button type="button" disabled={loading} onClick={() => {
+                if (isReset) {
+                  toggleReset();
+                } else {
+                  setIsSignUp(false);
+                  setErrorMsg(null);
+                  setMessage(null);
+                }
+              }} className="block mx-auto text-sm font-medium underline">
+                ログインに戻る
               </button>
-            </div>
-          </div>}
+            )}
+            {loading && !isReset && (
+              <p role="status" aria-live="polite" className="text-center text-xs text-[#735d50]">
+                Supabaseに接続しています。15秒以内に応答がない場合はエラーを表示します。
+              </p>
+            )}
+          </form>
 
-          {!isReset && !isSignUp && (
-            <button type="button" disabled={loading} onClick={toggleReset} className="text-sm font-medium underline">
-              パスワードを忘れた方
-            </button>
-          )}
-
+          <div className="my-5 flex items-center gap-3 text-xs text-[#735d50]">
+            <span className="h-px flex-1 bg-[#d9c5a6]" />
+            または
+            <span className="h-px flex-1 bg-[#d9c5a6]" />
+          </div>
           <button
-            type="submit"
+            type="button"
+            onClick={handleGoogleLogin}
             disabled={loading}
-            className="w-full py-3 bg-[#e89587] hover:bg-[#dc8475] active:scale-[0.99] text-white font-bold rounded-xl text-sm shadow-pink transition-all disabled:opacity-60 disabled:cursor-wait mt-2"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#d9c5a6] bg-[#fffdf7] px-2 py-3 text-sm font-bold transition-colors hover:bg-[#f5ecd9] disabled:cursor-wait disabled:opacity-60"
           >
-            {loading ? '処理中...' : isReset ? '再設定メールを送る' : isSignUp ? '登録して始める' : 'ログイン'}
+            <svg aria-hidden="true" viewBox="0 0 48 48" className="w-5 h-5">
+              <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z" />
+              <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z" />
+              <path fill="#FBBC05" d="M12.6 27.7a12 12 0 0 1 0-7.4V15H5.8a20 20 0 0 0 0 18Z" />
+              <path fill="#EA4335" d="M24 11.9c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4A20 20 0 0 0 5.8 15l6.8 5.3c1.6-4.8 6.1-8.4 11.4-8.4Z" />
+            </svg>
+            Googleでログイン / 登録
           </button>
-          {isReset && (
-            <button type="button" disabled={loading} onClick={toggleReset} className="block mx-auto text-sm font-medium underline">
-              ログインに戻る
-            </button>
-          )}
-          {loading && !isReset && (
-            <p role="status" aria-live="polite" className="text-center text-xs text-[#9e8e8a]">
-              Supabaseに接続しています。15秒以内に応答がない場合はエラーを表示します。
-            </p>
-          )}
-        </form>
 
-        <div className="flex items-center gap-3 my-5 text-xs text-[#b6a6a2]">
-          <span className="h-px flex-1 bg-[#f2e3df]" />
-          または
-          <span className="h-px flex-1 bg-[#f2e3df]" />
-        </div>
-        <button
-          type="button"
-          onClick={handleGoogleLogin}
-          disabled={loading}
-          className="w-full flex items-center justify-center gap-2 py-3 bg-white border border-[#e8dcd8] hover:bg-[#faf7f6] text-[#5c4d49] font-bold rounded-xl text-sm transition-colors disabled:opacity-60 disabled:cursor-wait"
-        >
-          <svg aria-hidden="true" viewBox="0 0 48 48" className="w-5 h-5">
-            <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z" />
-            <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z" />
-            <path fill="#FBBC05" d="M12.6 27.7a12 12 0 0 1 0-7.4V15H5.8a20 20 0 0 0 0 18Z" />
-            <path fill="#EA4335" d="M24 11.9c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4A20 20 0 0 0 5.8 15l6.8 5.3c1.6-4.8 6.1-8.4 11.4-8.4Z" />
-          </svg>
-          Googleでログイン / 登録
-        </button>
+          <a href="/privacy" className="mt-4 block text-center text-xs font-medium text-[#5c4d49] underline">
+            プライバシーポリシー
+          </a>
 
-        <a href="/privacy" className="mt-4 block text-center text-xs font-medium text-[#5c4d49] underline">
-          プライバシーポリシー
-        </a>
-
-        <div className="mt-8 text-center">
-          <Image
-            src="/title-cat.png?v=2"
-            alt="Mascot"
-            width={80}
-            height={80}
-            className="inline-block w-20 h-20 object-contain opacity-85 hover:opacity-100 transition-opacity"
-          />
-          <p className="text-[11px] text-[#9e8e8a] mt-2 font-medium">
-            Take it easy. 今日もまったりいきましょう
-          </p>
-        </div>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

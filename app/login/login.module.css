@@ -1,0 +1,73 @@
+.page {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: clamp(12px, 4vw, 48px) clamp(4px, 2vw, 24px);
+  background:
+    radial-gradient(ellipse at 18% 18%, #dfdcb96b, transparent 55%),
+    radial-gradient(ellipse at 92% 85%, #eac8bd78, transparent 55%);
+}
+
+.spread {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(100%, 900px);
+  overflow: hidden;
+  border: 1px solid #c8ac80;
+  border-radius: 20px;
+  background: #fff9ed;
+  box-shadow: 0 16px 45px #62452524;
+}
+
+.illustration {
+  position: relative;
+  background: #ded9b9 url('/decorations/login-herb-garden.jpg') center / cover no-repeat;
+}
+
+.illustration::after {
+  position: absolute;
+  inset: 10px;
+  border: 1px solid #fff5dcaa;
+  border-radius: 12px;
+  content: '';
+}
+
+.panel {
+  position: relative;
+  min-width: 0;
+  padding: clamp(24px, 4vw, 46px);
+  background: linear-gradient(145deg, #fffdf5, #faf0df);
+  color: #503b31;
+}
+
+.panel :is(a, button):focus-visible {
+  outline: 2px solid #843f49;
+  outline-offset: 3px;
+}
+
+.heading {
+  border-block: 1px solid #d9c5a6;
+  padding: 9px 0;
+  color: #71363f;
+  font-family: Georgia, 'Yu Mincho', 'Hiragino Mincho ProN', serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+@media (max-width: 680px) {
+  .spread {
+    grid-template-columns: 1fr;
+    max-width: 460px;
+  }
+
+  .illustration {
+    min-height: clamp(92px, 28vw, 150px);
+    background-position: center 22%;
+  }
+
+  .panel {
+    padding: 20px clamp(16px, 6vw, 32px) 28px;
+  }
+}
