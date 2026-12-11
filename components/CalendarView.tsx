@@ -16,6 +16,8 @@ interface CalendarViewProps {
   multiDayEvents: MultiDayEvent[];
   journalDates?: ReadonlySet<string>;
   onSelectDate: (dateStr: string) => void;
+  onOpenDate: (dateStr: string) => void;
+  onEditEvent: (event: CalendarEvent) => void;
   onPrevMonth: () => void;
   onNextMonth: () => void;
   onChangeMonth: (year: number, month: number) => void;
@@ -30,6 +32,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   multiDayEvents,
   journalDates,
   onSelectDate,
+  onOpenDate,
+  onEditEvent,
   onPrevMonth,
   onNextMonth,
   onChangeMonth,
@@ -49,6 +53,37 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const realToday = new Date();
   const isCurrentMonth = realToday.getFullYear() === year && realToday.getMonth() === month;
   const holidays = getJapaneseHolidays(year);
+
+  const handleDateClick = (event: React.MouseEvent, date: string) => {
+    // Keyboard activation of a button has a click count of zero.
+    if (event.detail === 0 || !window.matchMedia('(orientation: landscape)').matches) {
+      onOpenDate(date);
+    } else if (event.detail === 1) {
+      onSelectDate(date);
+    }
+  };
+
+  const handleDateDoubleClick = (date: string) => {
+    if (window.matchMedia('(orientation: landscape)').matches) {
+      onOpenDate(date);
+    }
+  };
+
+  const handleEventClick = (click: React.MouseEvent, event: CalendarEvent, date: string) => {
+    click.stopPropagation();
+    if (click.detail === 0 && window.matchMedia('(orientation: landscape)').matches) {
+      onEditEvent(event);
+    } else {
+      handleDateClick(click, date);
+    }
+  };
+
+  const handleEventDoubleClick = (click: React.MouseEvent, event: CalendarEvent) => {
+    click.stopPropagation();
+    if (window.matchMedia('(orientation: landscape)').matches) {
+      onEditEvent(event);
+    }
+  };
 
   // 前月のパディング日数
   const prevDays = [];
@@ -179,7 +214,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             return (
               <div
                 key={item.dateKey}
-                onClick={() => onSelectDate(item.dateKey)}
+                onClick={(event) => handleDateClick(event, item.dateKey)}
+                onDoubleClick={() => handleDateDoubleClick(item.dateKey)}
                 className={`relative flex min-h-16 cursor-pointer select-none flex-col border-b border-[#eee9dc] p-0.5 transition-all ${
                   !isRightEdge ? 'border-r border-[#eee9dc]' : ''
                 } ${
@@ -234,8 +270,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <button
                       key={ev.id}
                       type="button"
-                      onClick={(e) => { e.stopPropagation(); onSelectDate(item.dateKey); }}
-                      aria-label={`${ev.title || '予定'}の詳細を表示`}
+                      onClick={(click) => handleEventClick(click, ev, item.dateKey)}
+                      onDoubleClick={(click) => handleEventDoubleClick(click, ev)}
+                      aria-label={ev.title || '予定'}
+                      aria-haspopup="dialog"
                       title={ev.title || '予定'}
                       className="flex h-[30px] w-full min-w-0 flex-shrink-0 items-center gap-0 overflow-visible px-0.5 text-left journal-compact:h-auto journal-compact:px-0"
                     >
@@ -280,8 +318,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             <button
               key={`${week}-${event.id}`}
               type="button"
-              onClick={() => onSelectDate(visibleStart)}
-              aria-label={`${event.title || '予定'}、${event.date}から${event.end_date}までの詳細を表示`}
+              onClick={(click) => handleEventClick(click, event, visibleStart)}
+              onDoubleClick={(click) => handleEventDoubleClick(click, event)}
+              aria-label={`${event.title || '予定'}、${event.date}から${event.end_date}まで`}
+              aria-haspopup="dialog"
               title={`${event.title || '予定'}（${event.date}〜${event.end_date}）`}
               style={{ gridRow: `${week + 1} / ${week + 2}`, gridColumn: `${startColumn} / ${endColumn + 1}`, marginTop: lane * 18 }}
               className={`journal-event-band absolute inset-x-0.5 z-10 h-4 truncate px-1 text-left text-[11px] font-bold leading-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#944e52] ${

@@ -18,6 +18,12 @@ import { EventEditModal, type EventUpdates } from '@/components/EventEditModal';
 import { isMultiDayEvent } from '@/lib/eventSpans';
 
 const PERSONAL_CALENDAR_NAME = 'マイカレンダー';
+const arrowDayOffsets = new Map([
+  ['ArrowLeft', -1],
+  ['ArrowRight', 1],
+  ['ArrowUp', -7],
+  ['ArrowDown', 7],
+]);
 
 function getInitialCalendar(calendars: Calendar[], user: User | null) {
   return calendars.find((calendar) => calendar.id === user?.user_metadata.default_calendar_id)
@@ -565,6 +571,42 @@ export default function CalendarAppPage() {
     return true;
   };
 
+  const handleSelectDate = useCallback((date: string) => {
+    const [year, month] = date.split('-').map(Number);
+    setCurrentDate((current) =>
+      year === current.getFullYear() && month - 1 === current.getMonth()
+        ? current
+        : new Date(year, month - 1, 1)
+    );
+    setSelectedDateStr(date);
+  }, []);
+
+  useEffect(() => {
+    if (loading || calendarLoadError || isEventModalOpen || editingEvent || duplicatingEvent ||
+        isIconManagerOpen || isCalendarManagerOpen || isSettingsOpen) return;
+
+    const handleArrowKey = (event: KeyboardEvent) => {
+      const offset = arrowDayOffsets.get(event.key);
+      if (offset === undefined || event.defaultPrevented || event.isComposing ||
+          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          dayScheduleDialog.current?.open || !window.matchMedia('(orientation: landscape)').matches) return;
+
+      const target = event.target;
+      if (target instanceof HTMLElement &&
+          (target.isContentEditable || target.closest('input, textarea, select, [role="combobox"]'))) return;
+
+      const [year, month, day] = selectedDateStr.split('-').map(Number);
+      event.preventDefault();
+      handleSelectDate(formatDateKey(new Date(year, month - 1, day + offset)));
+    };
+
+    window.addEventListener('keydown', handleArrowKey);
+    return () => window.removeEventListener('keydown', handleArrowKey);
+  }, [
+    loading, calendarLoadError, isEventModalOpen, editingEvent, duplicatingEvent,
+    isIconManagerOpen, isCalendarManagerOpen, isSettingsOpen, selectedDateStr, handleSelectDate,
+  ]);
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-text-muted gap-3">
@@ -597,17 +639,19 @@ export default function CalendarAppPage() {
     setIsEventModalOpen(true);
   };
 
-  const handleSelectDate = (date: string) => {
-    const [year, month] = date.split('-').map(Number);
-    if (year !== currentDate.getFullYear() || month - 1 !== currentDate.getMonth()) {
-      setCurrentDate(new Date(year, month - 1, 1));
-    }
-    setSelectedDateStr(date);
+  const handleOpenDate = (date: string) => {
+    handleSelectDate(date);
     if (eventsForDate(date).length) {
       dayScheduleDialog.current?.showModal();
     } else {
       openNewEventModal();
     }
+  };
+
+  const handleEditEvent = (event: CalendarEvent) => {
+    dayScheduleDialog.current?.close();
+    setDuplicatingEvent(null);
+    setEditingEvent(event);
   };
 
   return (
@@ -634,6 +678,8 @@ export default function CalendarAppPage() {
           multiDayEvents={multiDayEvents}
           journalDates={journalMonth?.key === journalMonthKey ? journalMonth.dates : undefined}
           onSelectDate={handleSelectDate}
+          onOpenDate={handleOpenDate}
+          onEditEvent={handleEditEvent}
           onPrevMonth={handlePrevMonth}
           onNextMonth={handleNextMonth}
           onChangeMonth={(year, month) => setCurrentDate(new Date(year, month, 1))}
@@ -655,11 +701,11 @@ export default function CalendarAppPage() {
           dayEvents={selectedDayEvents}
           countdownEvents={Object.values(events).flat().filter((item) => item.countdown_enabled && item.date >= new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date())).sort((a, b) => a.date.localeCompare(b.date))}
           quickIcons={customIcons}
-          onSelectCountdownDate={handleSelectDate}
+          onSelectCountdownDate={handleOpenDate}
           onOpenAddModal={openNewEventModal}
           onDeleteEvent={handleDeleteEvent}
           onOpenIconManager={() => setIsIconManagerOpen(true)}
-          onEditEvent={(event) => { setDuplicatingEvent(null); setEditingEvent(event); }}
+          onEditEvent={handleEditEvent}
           onDuplicateEvent={handleDuplicateEvent}
         />
       </div>
@@ -692,11 +738,7 @@ export default function CalendarAppPage() {
             openNewEventModal();
           }}
           onDeleteEvent={handleDeleteEvent}
-          onEditEvent={(event) => {
-            dayScheduleDialog.current?.close();
-            setDuplicatingEvent(null);
-            setEditingEvent(event);
-          }}
+          onEditEvent={handleEditEvent}
           onDuplicateEvent={(event) => {
             dayScheduleDialog.current?.close();
             handleDuplicateEvent(event);

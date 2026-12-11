@@ -19,6 +19,78 @@ interface EventEditModalProps {
 
 export type EventUpdates = Pick<CalendarEvent, 'date' | 'end_date' | 'title' | 'icon_key' | 'start_time' | 'end_time' | 'location' | 'memo' | 'importance' | 'countdown_enabled'>;
 
+function parseTimeInput(value: string): string | null {
+  const time = value.normalize('NFKC').trim();
+  if (!time) return '';
+  if (!/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(time)) return null;
+  return time.padStart(5, '0');
+}
+
+function EventTimeInput({ label, placeholder, value, onChange, disabled = false, invalid }: {
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  invalid: boolean;
+}) {
+  const minuteRef = useRef<HTMLInputElement>(null);
+  const [hour, minute = ''] = value.normalize('NFKC').split(':');
+  const updateTime = (nextHour: string, nextMinute: string) => {
+    onChange(nextHour || nextMinute ? `${nextHour}:${nextMinute}` : '');
+  };
+  const fieldClass = `rounded-xl border bg-bg-soft px-3 py-2 text-sm text-text-main ${invalid ? 'border-red-500' : 'border-card-border'}`;
+  const segmentClass = 'w-[2ch] bg-transparent tabular-nums focus-visible:outline-[#657c66]';
+
+  return (
+    <>
+      <input
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+        aria-invalid={invalid}
+        className={`${fieldClass} min-w-0 flex-1 disabled:cursor-not-allowed disabled:opacity-40 landscape:hidden`}
+      />
+      <div className={`${fieldClass} hidden min-w-0 flex-1 items-center landscape:flex ${disabled ? 'opacity-40' : ''}`}>
+        <input
+          aria-label={`${label}の時`}
+          placeholder="時"
+          inputMode="numeric"
+          value={hour}
+          disabled={disabled}
+          aria-invalid={invalid}
+          className={`${segmentClass} text-right`}
+          onChange={(event) => {
+            const digits = event.target.value.normalize('NFKC').replace(/[^0-9]/g, '').slice(0, 2);
+            updateTime(digits, minute);
+            if (digits.length === 2 && Number(digits) <= 23) {
+              minuteRef.current?.focus();
+              minuteRef.current?.select();
+            }
+          }}
+        />
+        <span aria-hidden="true">:</span>
+        <input
+          ref={minuteRef}
+          aria-label={`${label}の分`}
+          placeholder="分"
+          inputMode="numeric"
+          value={minute}
+          disabled={disabled}
+          aria-invalid={invalid}
+          className={`${segmentClass} text-center`}
+          onChange={(event) => {
+            const digits = event.target.value.normalize('NFKC').replace(/[^0-9]/g, '').slice(0, 2);
+            updateTime(hour, digits);
+          }}
+        />
+      </div>
+    </>
+  );
+}
+
 export const EventEditModal: React.FC<EventEditModalProps> = ({ event, isOpen = false, initialDate = '', initialIconKey, isDuplicate = false, icons, onClose, onSave, onCreate }) => {
   const [date, setDate] = useState('');
   const [hasEndDate, setHasEndDate] = useState(false);
@@ -94,9 +166,12 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({ event, isOpen = 
   if (!showModal) return null;
 
   const invalidEndDate = hasEndDate && Boolean(endDate && endDate < date);
+  const parsedStartTime = parseTimeInput(startTime);
+  const parsedEndTime = hasEndTime ? parseTimeInput(endTime) : '';
+  const invalidTime = parsedStartTime === null || parsedEndTime === null;
 
   const handleSave = async () => {
-    if (!date || invalidEndDate) return;
+    if (!date || invalidEndDate || invalidTime) return;
     setSaving(true);
     try {
       const updates: EventUpdates = {
@@ -104,8 +179,8 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({ event, isOpen = 
         end_date: hasEndDate && endDate > date ? endDate : null,
         title: title.trim() || '予定',
         icon_key: iconKey,
-        start_time: startTime || null,
-        end_time: hasEndTime ? endTime || null : null,
+        start_time: parsedStartTime || null,
+        end_time: parsedEndTime || null,
         location: location.trim() || null,
         memo: memo.trim() || null,
         importance,
@@ -166,9 +241,9 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({ event, isOpen = 
         <div className="mb-2.5 grid grid-cols-[4.25rem_minmax(0,1fr)] items-center gap-2">
           <span className="text-xs font-bold text-text-muted">時間</span>
           <div className="flex min-w-0 items-center gap-2">
-            <input aria-label="開始時間" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-card-border bg-bg-soft px-2 py-2 text-sm font-normal text-text-main" />
+            <EventTimeInput label="開始時間" placeholder="09:30" value={startTime} onChange={setStartTime} invalid={parsedStartTime === null} />
             <label className="flex shrink-0 items-center gap-1 text-xs text-text-muted"><input type="checkbox" checked={hasEndTime} onChange={(e) => { setHasEndTime(e.target.checked); if (!e.target.checked) setEndTime(''); }} className="accent-pink-500" />終了</label>
-            <input aria-label="終了時間" type="time" disabled={!hasEndTime} value={endTime} onChange={(e) => setEndTime(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-card-border bg-bg-soft px-2 py-2 text-sm text-text-main disabled:cursor-not-allowed disabled:opacity-40" />
+            <EventTimeInput label="終了時間" placeholder="17:00" value={endTime} onChange={setEndTime} disabled={!hasEndTime} invalid={parsedEndTime === null} />
           </div>
         </div>
         <div className="mb-2.5 grid grid-cols-[4.25rem_minmax(0,1fr)] items-center gap-2">
@@ -195,7 +270,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({ event, isOpen = 
             className="max-h-[calc(6.25rem+1rem+2px)] w-full resize-none overflow-y-auto rounded-xl border border-card-border bg-bg-soft px-3 py-2 text-sm font-normal leading-5 text-text-main outline-none focus:border-pink-accent"
           />
         </div>
-        <div className="mt-3 flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded-xl bg-[#f2e7e4] px-4 py-2 text-xs font-bold text-text-muted">キャンセル</button><button type="button" disabled={saving || !date || invalidEndDate} onClick={handleSave} className="rounded-xl bg-pink-accent px-5 py-2 text-xs font-bold text-white disabled:opacity-50">{saving ? '保存中...' : '保存'}</button></div>
+        <div className="mt-3 flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded-xl bg-[#f2e7e4] px-4 py-2 text-xs font-bold text-text-muted">キャンセル</button><button type="button" disabled={saving || !date || invalidEndDate || invalidTime} onClick={handleSave} className="rounded-xl bg-pink-accent px-5 py-2 text-xs font-bold text-white disabled:opacity-50">{saving ? '保存中...' : '保存'}</button></div>
       </div>
     </div>
   );
